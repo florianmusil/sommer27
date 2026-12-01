@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261201210200";
-import { BILDER } from "./bilder.js?v=20261201210200";
-import { CONFIG } from "./config.js?v=20261201210200";
-import { animateSpring, project, rubberband } from "./spring.js?v=20261201210200";
+import { ZIELE, WOCHEN } from "./content.js?v=20261201211000";
+import { BILDER } from "./bilder.js?v=20261201211000";
+import { CONFIG } from "./config.js?v=20261201211000";
+import { animateSpring, project, rubberband } from "./spring.js?v=20261201211000";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -229,7 +229,7 @@ function baueFormular() {
         <img class="fav-karte__bild" src="img/${z.slug}/thumb-160.webp" alt="" width="42" height="42" loading="lazy">
         <span class="fav-karte__info">
           <span class="fav-karte__name">${esc(z.kurz)}</span>
-          <span class="fav-karte__meta">${esc(preis.wert)} · ${esc(temp.wert)} · ${esc(flugKurz)}</span>
+          <span class="fav-karte__meta">${esc(preis.wert)}, ${esc(temp.wert)}, ${esc(flugKurz)}</span>
         </span>
         <span class="fav-karte__check" aria-hidden="true">${CHECK_SVG}</span>
       </button>
@@ -323,12 +323,13 @@ function zeigeFavoriten() {
 
   const favText = $("#fav-zusammenfassung");
   if (favText) {
+    favText.classList.toggle("hat-auswahl", favoriten.size > 0);
     if (favoriten.size === 0) {
       favText.textContent = "Noch nichts gewählt";
     } else {
       const topName = topFavorit ? zielVon(topFavorit)?.kurz : null;
       const anzahlWort = favoriten.size === 1 ? "1 Favorit" : `${favoriten.size} Favoriten`;
-      favText.textContent = topName ? `${anzahlWort} · Nr. 1: ${topName}` : anzahlWort;
+      favText.textContent = topName ? `${anzahlWort}, Nr. 1: ${topName}` : anzahlWort;
     }
   }
 
@@ -1239,6 +1240,13 @@ async function sende(antwort) {
 
 function klicks() {
   document.addEventListener("click", (e) => {
+    const pill = e.target.closest(".eintragen-pill");
+    if (pill) {
+      e.preventDefault();
+      root.dataset.ansicht = "mitmachen";
+      $("#mitmachen")?.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" });
+      return;
+    }
     const herz = e.target.closest("[data-herz]");
     if (herz) return toggleFavorit(herz.dataset.herz, herz);
     const auf = e.target.closest("[data-open]");
