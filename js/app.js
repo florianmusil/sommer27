@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261201214200";
-import { BILDER } from "./bilder.js?v=20261201214200";
-import { CONFIG } from "./config.js?v=20261201214200";
-import { animateSpring, project, rubberband } from "./spring.js?v=20261201214200";
+import { ZIELE, WOCHEN } from "./content.js?v=20261201215900";
+import { BILDER } from "./bilder.js?v=20261201215900";
+import { CONFIG } from "./config.js?v=20261201215900";
+import { animateSpring, project, rubberband } from "./spring.js?v=20261201215900";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -37,7 +37,8 @@ const STATUS_TEXT = {
 
 const WOCHENTAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const MONATSNAMEN = { 6: "Juni", 7: "Juli", 8: "August", 9: "Sept." };
-const RAND_KURZ = { 6: "Jun", 9: "Sep" };
+const RAND_KURZ = { 6: "Jun", 8: "Aug", 9: "Sep" };
+const PFEIL_RECHTS_SVG = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.2 2.5 7.8 6l-3.6 3.5"/></svg>`;
 
 /* ------------------------------------------------------------------ */
 /* Kalenderdaten: 28. Juni bis 5. September 2027 (70 Tage, KW 26–35)   */
@@ -55,6 +56,8 @@ function erzeugeSommertage() {
     const tag = d.getUTCDate();
     const wt = (d.getUTCDay() + 6) % 7; // 0 = Mo ... 6 = So
     const kw = 26 + Math.floor(index / 7);
+    const anzeigeMonat = kw <= 30 ? 7 : 8; // KW 26–30 im Juli-Block, KW 31–35 im August-Block (keine Lücken)
+    const rand = monat !== anzeigeMonat;
     const iso = `${jahr}-${String(monat).padStart(2, "0")}-${String(tag).padStart(2, "0")}`;
     liste.push({
       iso,
@@ -62,8 +65,8 @@ function erzeugeSommertage() {
       tag,
       wt,
       kw,
-      rand: monat === 6 || monat === 9,
-      anzeigeMonat: monat === 6 ? 7 : monat === 9 ? 8 : monat,
+      rand,
+      anzeigeMonat,
       kurz: `${tag}. ${MONATSNAMEN[monat]}`,
     });
     index++;
@@ -223,41 +226,39 @@ function baueMenue() {
   $(".qr__url").textContent = CONFIG.url.replace(/^https?:\/\//, "");
 }
 
-function baueMonatsRaster(monatNr) {
+function baueMonatsWochen(monatNr) {
   const tage = ALLE_TAGE.filter((t) => t.anzeigeMonat === monatNr);
   const wochenGruppen = new Map();
   for (const t of tage) {
-    if (!wochenGruppen.has(t.kw)) wochenGruppen.set(t.kw, Array(7).fill(null));
-    wochenGruppen.get(t.kw)[t.wt] = t;
+    if (!wochenGruppen.has(t.kw)) wochenGruppen.set(t.kw, []);
+    wochenGruppen.get(t.kw).push(t);
   }
 
-  const teile = [];
-  for (const [kw, zeile] of wochenGruppen.entries()) {
-    const isos = zeile.filter(Boolean).map((t) => t.iso);
-    teile.push(
-      `<button class="kw-btn" type="button" data-kw-zeile="${isos.join(",")}" aria-label="Ganze Kalenderwoche ${kw} setzen">
-        KW ${kw}
-        <span>Woche</span>
-      </button>`,
-    );
-    for (const zelle of zeile) {
-      if (!zelle) {
-        teile.push(`<span class="tag-leer" aria-hidden="true"></span>`);
-      } else {
-        const klassen = ["tag"];
-        if (zelle.wt >= 5) klassen.push("tag--we");
-        if (zelle.rand) klassen.push("tag--rand");
-        teile.push(
-          `<button class="${klassen.join(" ")}" type="button" data-tag="${zelle.iso}">
+  return [...wochenGruppen.entries()]
+    .map(([kw, zeile]) => {
+      const isos = zeile.map((t) => t.iso);
+      const tageHtml = zeile
+        .map((zelle) => {
+          const klassen = ["tag"];
+          if (zelle.wt >= 5) klassen.push("tag--we");
+          if (zelle.rand) klassen.push("tag--rand");
+          return `<button class="${klassen.join(" ")}" type="button" data-tag="${zelle.iso}">
             <span class="tag__zahl">${zelle.tag}</span>
             ${zelle.rand ? `<span class="tag__monat">${RAND_KURZ[zelle.monat]}</span>` : ""}
             <span class="tag__zeichen" aria-hidden="true"></span>
-          </button>`,
-        );
-      }
-    }
-  }
-  return teile.join("");
+          </button>`;
+        })
+        .join("");
+
+      return `<div class="wochen-zeile">
+        <button class="kw-schalter" type="button" data-kw-zeile="${isos.join(",")}" title="Ganze Kalenderwoche ${kw} markieren" aria-label="Ganze Kalenderwoche ${kw} markieren">
+          <span>KW ${kw}</span>
+          ${PFEIL_RECHTS_SVG}
+        </button>
+        <div class="wochen-kapsel">${tageHtml}</div>
+      </div>`;
+    })
+    .join("");
 }
 
 function baueFormular() {
@@ -281,8 +282,8 @@ function baueFormular() {
   }).join("");
 
   const monatsKonfig = [
-    { nr: 7, name: "Juli", titel: "Juli 2027", sub: "+ 28.–30. Juni" },
-    { nr: 8, name: "August", titel: "August 2027", sub: "+ 1.–5. Sept." },
+    { nr: 7, name: "Juli", titel: "Juli 2027", sub: "KW 26–30" },
+    { nr: 8, name: "August", titel: "August 2027", sub: "KW 31–35" },
   ];
 
   $(".kalender").innerHTML = monatsKonfig
@@ -293,13 +294,15 @@ function baueFormular() {
             <p class="monat__titel">${m.titel}</p>
             <span class="monat__sub">${m.sub}</span>
           </div>
-          <button class="monat__aktion" type="button" data-monat-setzen="${m.nr}">Ganzen ${m.name} markieren</button>
+          <button class="monat__aktion" type="button" data-monat-setzen="${m.nr}">Ganzer ${m.name}</button>
         </div>
-        <div class="monat__wochentage" aria-hidden="true">
-          <span>KW</span>
-          ${WOCHENTAGE.map((w) => `<span>${w}</span>`).join("")}
+        <div class="monat__spaltenkopf" aria-hidden="true">
+          <span class="monat__kw-label">Woche</span>
+          <div class="monat__wochentage">
+            ${WOCHENTAGE.map((w) => `<span>${w}</span>`).join("")}
+          </div>
         </div>
-        <div class="monat__raster">${baueMonatsRaster(m.nr)}</div>
+        <div class="monat__wochen">${baueMonatsWochen(m.nr)}</div>
       </div>`,
     )
     .join("");
@@ -457,8 +460,19 @@ function aktualisiereTagKnopf(btn) {
   }
 }
 
+function aktualisiereWochenSchalter() {
+  $$(".kw-schalter[data-kw-zeile]").forEach((btn) => {
+    const isos = btn.dataset.kwZeile.split(",").filter(Boolean);
+    const erster = tageStatus[isos[0]] || null;
+    const einheitlich = erster && isos.every((iso) => (tageStatus[iso] || null) === erster);
+    if (einheitlich) btn.dataset.wochenstatus = erster;
+    else delete btn.dataset.wochenstatus;
+  });
+}
+
 function zeigeAlleTage() {
   $$(".tag[data-tag]").forEach(aktualisiereTagKnopf);
+  aktualisiereWochenSchalter();
   aktualisiereKalenderFazit();
 }
 
@@ -541,13 +555,14 @@ function formatSpanne(a, b) {
 }
 
 function aktualisiereKalenderFazit() {
+  aktualisiereWochenSchalter();
   const fazit = $("#kal-fazit");
   if (!fazit) return;
   const d = berechneKalenderDaten();
 
   if (d.markiert === 0) {
     fazit.innerHTML =
-      "Aktuell stehen alle Tage auf <strong>Weiß noch nicht</strong> (grau). Nutz gern <strong>Alles auf „Ja“</strong> oder klick links auf <strong>KW</strong> für ganze Wochen.";
+      "Aktuell stehen alle Tage auf <strong>Weiß noch nicht</strong>. Klick auf <strong>Alles auf „Ja“</strong> oder links auf die blauen <strong>KW ▸</strong>-Schalter für ganze Wochen.";
     return;
   }
 
@@ -820,7 +835,7 @@ function beobachteAbschnitte() {
           theme.content = getComputedStyle(el).getPropertyValue("--tief").trim() || "#000";
         } else if (el.classList.contains("mitmachen")) {
           root.dataset.ansicht = "mitmachen";
-          theme.content = "#f5f1e8";
+          theme.content = "#fdf6e7";
         } else {
           root.dataset.ansicht = "intro";
           theme.content = "#000000";
@@ -1137,6 +1152,7 @@ function overlays() {
     e.preventDefault();
     const ziel = document.querySelector(link.getAttribute("href"));
     schliesseOverlay(false);
+    if (ziel?.id === "mitmachen") ziel.scrollTop = 0;
     ziel?.scrollIntoView({ behavior: "auto" });
   });
 }
@@ -1343,6 +1359,7 @@ function klicks() {
       const ziel = document.querySelector(internerLink.getAttribute("href"));
       if (ziel) {
         e.preventDefault();
+        if (ziel.id === "mitmachen") ziel.scrollTop = 0;
         ziel.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" });
         return;
       }

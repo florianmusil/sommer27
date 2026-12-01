@@ -20,8 +20,8 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20261201214200">
-  <script type="module" src="js/app.js?v=20261201214200"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261201215900">
+  <script type="module" src="js/app.js?v=20261201215900"></script>
 </head>
 <body>
   <a class="skip" href="#mitmachen">Direkt zum Eintragen</a>
@@ -81,21 +81,10 @@
             <div class="feld__kopf">
               <legend class="feld__titel">Wann passt es dir im Sommer?</legend>
             </div>
-            <p class="feld__hilfe">Graue Tage bedeuten automatisch <strong>„Weiß ich noch nicht“</strong>. Du kannst alles auf einmal auf „Ja“ setzen, über <strong>KW</strong> ganze Wochen anklicken, darüberziehen und einzelne Tage jederzeit überschreiben.</p>
+            <p class="feld__hilfe">Grau heißt <strong>„Weiß ich noch nicht“</strong>. Wähl einen Stift und klick links auf <strong>KW ▸</strong> für eine ganze Woche – oder auf einzelne Tage, um Ausnahmen zu überschreiben.</p>
 
             <div class="kalender-blatt">
-              <div class="kal-schnell" role="group" aria-label="Schnellauswahl">
-                <button class="schnell-btn schnell-btn--ja" type="button" data-schnell="alles-ja">
-                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4 6.5 11.6 12.8 4.8"/></svg>
-                  <span>Alles auf „Ja“</span>
-                </button>
-                <button class="schnell-btn" type="button" data-schnell="juli-ja">Juli auf „Ja“</button>
-                <button class="schnell-btn" type="button" data-schnell="august-ja">August auf „Ja“</button>
-                <button class="schnell-btn schnell-btn--reset" type="button" data-schnell="alles-offen">Alles auf „Weiß noch nicht“</button>
-              </div>
-
-              <div class="kal-pinsel-leiste">
-                <span class="kal-pinsel__hinweis">Markieren als:</span>
+              <div class="kal-werkzeuge">
                 <div class="kal-pinsel" role="radiogroup" aria-label="Markierungs-Stift">
                   <button class="pinsel pinsel--gut ist-aktiv" type="button" role="radio" aria-checked="true" data-pinsel="gut">
                     <span class="pinsel__punkt" aria-hidden="true">
@@ -119,6 +108,17 @@
                     <span class="pinsel__punkt" aria-hidden="true">?</span>
                     <span>Weiß noch nicht</span>
                   </button>
+                </div>
+
+                <div class="kal-schnell" role="group" aria-label="Schnellauswahl">
+                  <span class="kal-schnell__label">Schnellstart:</span>
+                  <button class="schnell-btn schnell-btn--ja" type="button" data-schnell="alles-ja">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4 6.5 11.6 12.8 4.8"/></svg>
+                    <span>Alles auf „Ja“</span>
+                  </button>
+                  <button class="schnell-btn" type="button" data-schnell="juli-ja">Juli auf „Ja“</button>
+                  <button class="schnell-btn" type="button" data-schnell="august-ja">August auf „Ja“</button>
+                  <button class="schnell-btn schnell-btn--reset" type="button" data-schnell="alles-offen">Zurücksetzen</button>
                 </div>
               </div>
 
