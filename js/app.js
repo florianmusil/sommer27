@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261201211000";
-import { BILDER } from "./bilder.js?v=20261201211000";
-import { CONFIG } from "./config.js?v=20261201211000";
-import { animateSpring, project, rubberband } from "./spring.js?v=20261201211000";
+import { ZIELE, WOCHEN } from "./content.js?v=20261201214200";
+import { BILDER } from "./bilder.js?v=20261201214200";
+import { CONFIG } from "./config.js?v=20261201214200";
+import { animateSpring, project, rubberband } from "./spring.js?v=20261201214200";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -30,8 +30,8 @@ const STATUS_ICON = {
 };
 
 const STATUS_TEXT = {
-  gut: "Passt gut",
-  ok: "Notfalls ok",
+  gut: "Ja, passt",
+  ok: "Eher ungern, notfalls ok",
   nein: "Geht nicht",
 };
 
@@ -40,29 +40,33 @@ const MONATSNAMEN = { 6: "Juni", 7: "Juli", 8: "August", 9: "Sept." };
 const RAND_KURZ = { 6: "Jun", 9: "Sep" };
 
 /* ------------------------------------------------------------------ */
-/* Kalenderdaten: 28. Juni bis 5. September 2027 (70 Tage)             */
+/* Kalenderdaten: 28. Juni bis 5. September 2027 (70 Tage, KW 26–35)   */
 /* ------------------------------------------------------------------ */
 
 function erzeugeSommertage() {
-  const start = Date.UTC(2027, 5, 28); // Mo, 28.06.2027
-  const ende = Date.UTC(2027, 8, 5);   // So, 05.09.2027
+  const start = Date.UTC(2027, 5, 28); // Mo, 28.06.2027 = Beginn KW 26
+  const ende = Date.UTC(2027, 8, 5);   // So, 05.09.2027 = Ende KW 35
   const liste = [];
+  let index = 0;
   for (let ms = start; ms <= ende; ms += 86400000) {
     const d = new Date(ms);
     const jahr = d.getUTCFullYear();
     const monat = d.getUTCMonth() + 1;
     const tag = d.getUTCDate();
     const wt = (d.getUTCDay() + 6) % 7; // 0 = Mo ... 6 = So
+    const kw = 26 + Math.floor(index / 7);
     const iso = `${jahr}-${String(monat).padStart(2, "0")}-${String(tag).padStart(2, "0")}`;
     liste.push({
       iso,
       monat,
       tag,
       wt,
+      kw,
       rand: monat === 6 || monat === 9,
       anzeigeMonat: monat === 6 ? 7 : monat === 9 ? 8 : monat,
       kurz: `${tag}. ${MONATSNAMEN[monat]}`,
     });
+    index++;
   }
   return liste;
 }
@@ -107,7 +111,6 @@ function ladeTage() {
     }
     return sauber;
   }
-  // Falls früher schon Wochen gespeichert wurden, in grüne Tage übernehmen.
   const alt = store.get("antwort", null);
   if (alt && Array.isArray(alt.wochenIds)) {
     for (const wocheId of alt.wochenIds) {
@@ -123,7 +126,7 @@ function ladeTage() {
 }
 
 let tageStatus = ladeTage();
-let aktiverPinsel = "gut";
+let aktiverPinsel = "gut"; // "gut" | "ok" | "nein" | "offen"
 
 function speichereTage() {
   store.set("tage", tageStatus);
@@ -220,61 +223,85 @@ function baueMenue() {
   $(".qr__url").textContent = CONFIG.url.replace(/^https?:\/\//, "");
 }
 
+function baueMonatsRaster(monatNr) {
+  const tage = ALLE_TAGE.filter((t) => t.anzeigeMonat === monatNr);
+  const wochenGruppen = new Map();
+  for (const t of tage) {
+    if (!wochenGruppen.has(t.kw)) wochenGruppen.set(t.kw, Array(7).fill(null));
+    wochenGruppen.get(t.kw)[t.wt] = t;
+  }
+
+  const teile = [];
+  for (const [kw, zeile] of wochenGruppen.entries()) {
+    const isos = zeile.filter(Boolean).map((t) => t.iso);
+    teile.push(
+      `<button class="kw-btn" type="button" data-kw-zeile="${isos.join(",")}" aria-label="Ganze Kalenderwoche ${kw} setzen">
+        KW ${kw}
+        <span>Woche</span>
+      </button>`,
+    );
+    for (const zelle of zeile) {
+      if (!zelle) {
+        teile.push(`<span class="tag-leer" aria-hidden="true"></span>`);
+      } else {
+        const klassen = ["tag"];
+        if (zelle.wt >= 5) klassen.push("tag--we");
+        if (zelle.rand) klassen.push("tag--rand");
+        teile.push(
+          `<button class="${klassen.join(" ")}" type="button" data-tag="${zelle.iso}">
+            <span class="tag__zahl">${zelle.tag}</span>
+            ${zelle.rand ? `<span class="tag__monat">${RAND_KURZ[zelle.monat]}</span>` : ""}
+            <span class="tag__zeichen" aria-hidden="true"></span>
+          </button>`,
+        );
+      }
+    }
+  }
+  return teile.join("");
+}
+
 function baueFormular() {
-  $(".fav-liste").innerHTML = ZIELE.map((z) => {
-    const [temp, flug, preis] = z.fakten;
-    const flugKurz = /\d\s*h$/.test(flug.wert) ? `${flug.wert} Flug` : flug.wert;
-    return `<div class="fav-karte" data-fav-karte="${z.slug}">
-      <button class="fav-karte__haupt" type="button" data-fav-toggle="${z.slug}" aria-pressed="false">
-        <img class="fav-karte__bild" src="img/${z.slug}/thumb-160.webp" alt="" width="42" height="42" loading="lazy">
-        <span class="fav-karte__info">
-          <span class="fav-karte__name">${esc(z.kurz)}</span>
-          <span class="fav-karte__meta">${esc(preis.wert)}, ${esc(temp.wert)}, ${esc(flugKurz)}</span>
+  $(".fav-grid").innerHTML = ZIELE.map((z) => {
+    const [temp, , preis] = z.fakten;
+    const b = bilderVon(z.slug);
+    return `<div class="ziel-kachel" data-fav-karte="${z.slug}" style="--tief:${b.farben?.tief || "#1d2420"}">
+      <button class="ziel-kachel__haupt" type="button" data-fav-toggle="${z.slug}" aria-pressed="false">
+        <img class="ziel-kachel__bild" src="img/${z.slug}/hero-l-1400.webp" alt="" width="560" height="350" loading="lazy" decoding="async">
+        <span class="ziel-kachel__check" aria-hidden="true">${HERZ}</span>
+        <span class="ziel-kachel__unten">
+          <span class="ziel-kachel__name">${esc(z.kurz)}</span>
+          <span class="ziel-kachel__meta">${esc(preis.wert)} · ${esc(temp.wert)}</span>
         </span>
-        <span class="fav-karte__check" aria-hidden="true">${CHECK_SVG}</span>
       </button>
-      <button class="fav-karte__top" type="button" data-fav-top="${z.slug}" aria-pressed="false" aria-label="${esc(z.kurz)} als Nummer 1 markieren" hidden>
+      <button class="ziel-kachel__top" type="button" data-fav-top="${z.slug}" aria-pressed="false" aria-label="${esc(z.kurz)} als Nummer 1 markieren" hidden>
         ${STERN_SVG}
-        <span class="fav-karte__top-text">Nr. 1</span>
+        <span class="ziel-kachel__top-text">Nr. 1?</span>
       </button>
     </div>`;
   }).join("");
 
   const monatsKonfig = [
-    { nr: 7, titel: "Juli 2027", sub: "inkl. 28.–30. Juni" },
-    { nr: 8, titel: "August 2027", sub: "inkl. 1.–5. Sept." },
+    { nr: 7, name: "Juli", titel: "Juli 2027", sub: "+ 28.–30. Juni" },
+    { nr: 8, name: "August", titel: "August 2027", sub: "+ 1.–5. Sept." },
   ];
 
   $(".kalender").innerHTML = monatsKonfig
-    .map((m) => {
-      const tage = ALLE_TAGE.filter((t) => t.anzeigeMonat === m.nr);
-      const vorlauf = tage[0].wt;
-      const nachlauf = (7 - ((vorlauf + tage.length) % 7)) % 7;
-      const zellen = [
-        ...Array.from({ length: vorlauf }, () => `<span class="tag-leer" aria-hidden="true"></span>`),
-        ...tage.map((t) => {
-          const klassen = ["tag"];
-          if (t.wt >= 5) klassen.push("tag--we");
-          if (t.rand) klassen.push("tag--rand");
-          return `<button class="${klassen.join(" ")}" type="button" data-tag="${t.iso}">
-            <span class="tag__zahl">${t.tag}</span>
-            ${t.rand ? `<span class="tag__monat">${RAND_KURZ[t.monat]}</span>` : ""}
-            <span class="tag__zeichen" aria-hidden="true"></span>
-          </button>`;
-        }),
-        ...Array.from({ length: nachlauf }, () => `<span class="tag-leer" aria-hidden="true"></span>`),
-      ];
-      return `<div class="monat">
+    .map(
+      (m) => `<div class="monat">
         <div class="monat__kopf">
-          <p class="monat__titel">${m.titel}</p>
-          <span class="monat__sub">${m.sub}</span>
+          <div class="monat__titel-wrap">
+            <p class="monat__titel">${m.titel}</p>
+            <span class="monat__sub">${m.sub}</span>
+          </div>
+          <button class="monat__aktion" type="button" data-monat-setzen="${m.nr}">Ganzen ${m.name} markieren</button>
         </div>
         <div class="monat__wochentage" aria-hidden="true">
+          <span>KW</span>
           ${WOCHENTAGE.map((w) => `<span>${w}</span>`).join("")}
         </div>
-        <div class="monat__tage">${zellen.join("")}</div>
-      </div>`;
-    })
+        <div class="monat__raster">${baueMonatsRaster(m.nr)}</div>
+      </div>`,
+    )
     .join("");
 }
 
@@ -283,7 +310,9 @@ function passeNamenAn() {
   const max = Math.min(innerHeight * 0.21, innerWidth > 900 ? 220 : 170);
   for (const h of $$(".ziel__name")) {
     const span = h.firstElementChild;
-    const containerBreite = h.parentElement?.clientWidth ? h.parentElement.clientWidth - parseFloat(getComputedStyle(h.parentElement).paddingLeft) * 2 : innerWidth - 44;
+    const containerBreite = h.parentElement?.clientWidth
+      ? h.parentElement.clientWidth - parseFloat(getComputedStyle(h.parentElement).paddingLeft) * 2
+      : innerWidth - 44;
     h.style.fontSize = "100px";
     const breite = span.getBoundingClientRect().width;
     if (!breite) continue;
@@ -314,22 +343,23 @@ function zeigeFavoriten() {
 
     const haupt = $("[data-fav-toggle]", karte);
     haupt.setAttribute("aria-pressed", istFav);
+    $(".ziel-kachel__check", haupt).innerHTML = istFav ? CHECK_SVG : HERZ;
 
     const topBtn = $("[data-fav-top]", karte);
     topBtn.hidden = !istFav;
     topBtn.setAttribute("aria-pressed", istTop);
-    $(".fav-karte__top-text", topBtn).textContent = istTop ? "Meine Nr. 1" : "Nr. 1?";
+    $(".ziel-kachel__top-text", topBtn).textContent = istTop ? "Meine Nr. 1" : "Nr. 1?";
   });
 
   const favText = $("#fav-zusammenfassung");
   if (favText) {
     favText.classList.toggle("hat-auswahl", favoriten.size > 0);
     if (favoriten.size === 0) {
-      favText.textContent = "Noch nichts gewählt";
+      favText.textContent = "Noch keines ausgewählt";
     } else {
       const topName = topFavorit ? zielVon(topFavorit)?.kurz : null;
       const anzahlWort = favoriten.size === 1 ? "1 Favorit" : `${favoriten.size} Favoriten`;
-      favText.textContent = topName ? `${anzahlWort}, Nr. 1: ${topName}` : anzahlWort;
+      favText.textContent = topName ? `${anzahlWort} · Nr. 1: ${topName}` : anzahlWort;
     }
   }
 
@@ -405,8 +435,12 @@ function toast(text) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Tages-Kalender: Pinsel, Schnellstart, Ziehen & Auswertung           */
+/* Tages-Kalender: 4 Zustände, KW-Wochen-Buttons, Schnellwahl, Ziehen  */
 /* ------------------------------------------------------------------ */
+
+function pinselZuStatus(pinsel) {
+  return pinsel === "offen" ? null : pinsel;
+}
 
 function aktualisiereTagKnopf(btn) {
   const iso = btn.dataset.tag;
@@ -419,7 +453,7 @@ function aktualisiereTagKnopf(btn) {
   } else {
     delete btn.dataset.status;
     $(".tag__zeichen", btn).innerHTML = "";
-    btn.setAttribute("aria-label", `${WOCHENTAGE[info.wt]}, ${info.kurz}: nicht markiert`);
+    btn.setAttribute("aria-label", `${WOCHENTAGE[info.wt]}, ${info.kurz}: Weiß ich noch nicht`);
   }
 }
 
@@ -448,10 +482,27 @@ function setzeTagStatus(iso, zielWert) {
   return true;
 }
 
+function zielWertFuerEinzelklick(iso) {
+  const wunsch = pinselZuStatus(aktiverPinsel);
+  if (wunsch === null) return null;
+  return (tageStatus[iso] || null) === wunsch ? null : wunsch;
+}
+
+function setzeGruppe(isos) {
+  const wunsch = pinselZuStatus(aktiverPinsel);
+  const alleGleich = isos.every((iso) => (tageStatus[iso] || null) === wunsch);
+  const ziel = alleGleich ? null : wunsch;
+  for (const iso of isos) setzeTagStatus(iso, ziel);
+  speichereTage();
+  navigator.vibrate?.(8);
+  aktualisiereKalenderFazit();
+}
+
 function berechneKalenderDaten() {
   let gut = 0;
   let ok = 0;
   let nein = 0;
+  let offen = 0;
   let laufStart = null;
   let laufLaenge = 0;
   let bestStart = null;
@@ -463,6 +514,7 @@ function berechneKalenderDaten() {
     if (s === "gut") gut++;
     else if (s === "ok") ok++;
     else if (s === "nein") nein++;
+    else offen++;
 
     if (s === "gut" || s === "ok") {
       if (laufLaenge === 0) laufStart = t;
@@ -478,7 +530,7 @@ function berechneKalenderDaten() {
     }
   }
 
-  return { gut, ok, nein, gesamt: gut + ok + nein, bestLaenge, bestStart, bestEnde };
+  return { gut, ok, nein, offen, markiert: gut + ok + nein, bestLaenge, bestStart, bestEnde };
 }
 
 function formatSpanne(a, b) {
@@ -490,40 +542,32 @@ function formatSpanne(a, b) {
 
 function aktualisiereKalenderFazit() {
   const fazit = $("#kal-fazit");
-  const resetBtn = $('[data-schnell="leer"]');
-  const unsicher = $('input[name="unsicher"]')?.checked;
+  if (!fazit) return;
   const d = berechneKalenderDaten();
 
-  if (resetBtn) resetBtn.hidden = d.gesamt === 0;
-  if (!fazit) return;
-
-  if (d.gesamt === 0) {
-    fazit.innerHTML = unsicher
-      ? "Vermerkt: <strong>Termine aktuell noch offen</strong>. Du kannst trotzdem schon einzelne Sperrtage eintragen, falls du welche kennst."
-      : "Noch keine Tage markiert. Tipp oben auf <strong>Juli &amp; August grün</strong>, wenn du bis auf einzelne Ausnahmen Zeit hast.";
-    return;
-  }
-
-  if (d.gut + d.ok === 0 && d.nein > 0) {
-    const wort = d.nein === 1 ? "1 Tag" : `${d.nein} Tage`;
-    fazit.innerHTML = `<strong>${wort} gesperrt</strong> · Tipp kurz auf <strong>Juli &amp; August grün</strong>, falls die übrigen Tage bei dir passen.`;
+  if (d.markiert === 0) {
+    fazit.innerHTML =
+      "Aktuell stehen alle Tage auf <strong>Weiß noch nicht</strong> (grau). Nutz gern <strong>Alles auf „Ja“</strong> oder klick links auf <strong>KW</strong> für ganze Wochen.";
     return;
   }
 
   const teile = [];
-  if (d.gut > 0) teile.push(`<strong>${d.gut}</strong> gut`);
-  if (d.ok > 0) teile.push(`<strong>${d.ok}</strong> notfalls`);
-  if (d.nein > 0) teile.push(`<strong>${d.nein}</strong> geht nicht`);
+  if (d.gut > 0) teile.push(`<strong>${d.gut}</strong> Ja`);
+  if (d.ok > 0) teile.push(`<strong>${d.ok}</strong> Eher ungern`);
+  if (d.nein > 0) teile.push(`<strong>${d.nein}</strong> Geht nicht`);
+  if (d.offen > 0) teile.push(`<strong>${d.offen}</strong> Weiß noch nicht`);
 
-  let fenster = "";
+  let zusatz = "";
   if (d.bestLaenge >= 5) {
-    fenster = ` · Längstes Fenster am Stück: <strong>${d.bestLaenge} Tage</strong> (${esc(formatSpanne(d.bestStart, d.bestEnde))})`;
+    zusatz = ` · Längstes mögliches Fenster am Stück: <strong>${d.bestLaenge} Tage</strong> (${esc(formatSpanne(d.bestStart, d.bestEnde))})`;
+  } else if (d.gut + d.ok === 0 && d.nein > 0) {
+    zusatz = ` · Übrige Tage stehen noch auf „Weiß noch nicht“ (klick <strong>Alles auf „Ja“</strong>, falls der Rest frei ist)`;
   }
-  fazit.innerHTML = teile.join(" · ") + fenster;
+  fazit.innerHTML = teile.join(" · ") + zusatz;
 }
 
 function schnellAuswahl(art) {
-  if (art === "leer") {
+  if (art === "alles-offen") {
     tageStatus = {};
     speichereTage();
     setzePinsel("gut");
@@ -531,19 +575,24 @@ function schnellAuswahl(art) {
     return;
   }
 
-  const zielMonate = art === "juli" ? [7] : art === "august" ? [8] : [7, 8];
-  const zielTage = ALLE_TAGE.filter((t) => zielMonate.includes(t.monat));
-  const hatUnmarkierte = zielTage.some((t) => !tageStatus[t.iso]);
+  const zielTage =
+    art === "juli-ja"
+      ? ALLE_TAGE.filter((t) => t.monat === 7)
+      : art === "august-ja"
+        ? ALLE_TAGE.filter((t) => t.monat === 8)
+        : ALLE_TAGE;
 
+  // Wenn noch graue („Weiß noch nicht“) Tage da sind, füllt „Auf Ja“ genau diese auf,
+  // damit bereits eingetragene rote/gelbe Ausnahmen erhalten bleiben. Sind schon alle ausgefüllt, setzt es alle auf Ja.
+  const hatGraue = zielTage.some((t) => !tageStatus[t.iso]);
   for (const t of zielTage) {
-    // Bestehende Sperr- oder Notfalls-Tage nicht überschreiben, solange noch leere Tage aufgefüllt werden.
-    if (!hatUnmarkierte || !tageStatus[t.iso]) {
+    if (!hatGraue || !tageStatus[t.iso]) {
       tageStatus[t.iso] = "gut";
     }
   }
 
   speichereTage();
-  // Direkt auf „Geht nicht“ umschalten, damit man sofort die Ausnahmen rausstreichen kann.
+  // Direkt auf „Geht nicht“ umschalten, damit man mit einem Klick Ausnahmen überschreiben kann.
   setzePinsel("nein");
   navigator.vibrate?.(10);
   zeigeAlleTage();
@@ -560,18 +609,29 @@ function richteKalenderEin() {
     btn.addEventListener("click", () => schnellAuswahl(btn.dataset.schnell));
   });
 
-  $('input[name="unsicher"]')?.addEventListener("change", aktualisiereKalenderFazit);
-
   let unterdrueckeKlickBis = 0;
 
-  // Normaler Klick und Tastatur (Enter / Leertaste) auf einem Tag
   kal.addEventListener("click", (e) => {
+    const kwBtn = e.target.closest("[data-kw-zeile]");
+    if (kwBtn) {
+      const isos = kwBtn.dataset.kwZeile.split(",").filter(Boolean);
+      setzeGruppe(isos);
+      return;
+    }
+
+    const monatBtn = e.target.closest("[data-monat-setzen]");
+    if (monatBtn) {
+      const nr = Number(monatBtn.dataset.monatSetzen);
+      const isos = ALLE_TAGE.filter((t) => t.monat === nr).map((t) => t.iso);
+      setzeGruppe(isos);
+      return;
+    }
+
     const btn = e.target.closest(".tag[data-tag]");
     if (!btn) return;
     if (performance.now() < unterdrueckeKlickBis) return;
     const iso = btn.dataset.tag;
-    const neu = tageStatus[iso] === aktiverPinsel ? null : aktiverPinsel;
-    setzeTagStatus(iso, neu);
+    setzeTagStatus(iso, zielWertFuerEinzelklick(iso));
     speichereTage();
     aktualisiereKalenderFazit();
   });
@@ -587,7 +647,7 @@ function richteKalenderEin() {
       startX: e.clientX,
       startY: e.clientY,
       startIso: iso,
-      zielWert: tageStatus[iso] === aktiverPinsel ? null : aktiverPinsel,
+      zielWert: zielWertFuerEinzelklick(iso),
       aktiv: false,
       letzterIso: null,
     };
@@ -628,7 +688,7 @@ function richteKalenderEin() {
       const btn = e.target.closest(".tag[data-tag]");
       if (!btn) return;
       const iso = btn.dataset.tag;
-      const zielWert = tageStatus[iso] === aktiverPinsel ? null : aktiverPinsel;
+      const zielWert = zielWertFuerEinzelklick(iso);
       const halteTimer = setTimeout(() => {
         if (!touchZug || touchZug.modus) return;
         touchZug.modus = "mal";
@@ -760,14 +820,13 @@ function beobachteAbschnitte() {
           theme.content = getComputedStyle(el).getPropertyValue("--tief").trim() || "#000";
         } else if (el.classList.contains("mitmachen")) {
           root.dataset.ansicht = "mitmachen";
-          theme.content = "#0d1110";
+          theme.content = "#f5f1e8";
         } else {
           root.dataset.ansicht = "intro";
           theme.content = "#000000";
         }
       }
     },
-    // Zählt, welcher Abschnitt die Bildschirmmitte kreuzt; klappt auch beim langen Formular.
     { rootMargin: "-50% 0px -50% 0px", threshold: 0 },
   );
   $$(".intro, .ziel, .mitmachen").forEach((s) => io.observe(s));
@@ -879,7 +938,6 @@ function oeffneSheet(slug, trigger) {
   $("#sheet-title").focus({ preventScroll: true });
 }
 
-// Schließen läuft immer über die Browser-History, damit auch die Zurück-Taste das Sheet schließt.
 function schliesseSheet(velocity = 0, danach = null) {
   if (sheet.hidden) return;
   wegfahrGeschwindigkeit = velocity;
@@ -960,7 +1018,6 @@ function sheetGesten() {
   griff.addEventListener("pointerup", ende);
   griff.addEventListener("pointercancel", ende);
 
-  // Ganz oben im Inhalt nach unten ziehen = Sheet nach unten ziehen.
   let beruehrung = null;
   scroller.addEventListener(
     "touchstart",
@@ -1107,17 +1164,39 @@ function formular() {
   const status = $(".form__status");
   const knopf = $('button[type="submit"]', form);
   const gespeichert = store.get("antwort", null);
+  const entwurf = store.get("entwurf", null);
+  const vorlage = gespeichert || entwurf;
 
-  if (gespeichert) {
-    form.name.value = gespeichert.name || "";
-    form.kommentar.value = gespeichert.kommentar || "";
-    form.unsicher.checked = !!gespeichert.unsicher;
-    $$('input[name="dauer"]', form).forEach((i) => (i.checked = i.value === gespeichert.dauer));
+  if (vorlage) {
+    form.name.value = vorlage.name || "";
+    form.zielNotiz.value = vorlage.zielNotiz || "";
+    form.zeitNotiz.value = vorlage.zeitNotiz || "";
+    form.dauerNotiz.value = vorlage.dauerNotiz || "";
+    form.kommentar.value = vorlage.kommentar || "";
+    $$('input[name="dauer"]', form).forEach((i) => (i.checked = i.value === vorlage.dauer));
     aktualisiereKalenderFazit();
-    if (gespeichert.gesendet) zeigeDanke(gespeichert);
+    if (gespeichert?.gesendet) zeigeDanke(gespeichert);
   }
 
-  $(".fav-liste").addEventListener("click", (e) => {
+  const sichereEntwurf = () => {
+    store.set("entwurf", {
+      name: form.name.value,
+      zielNotiz: form.zielNotiz.value,
+      zeitNotiz: form.zeitNotiz.value,
+      dauerNotiz: form.dauerNotiz.value,
+      dauer: $('input[name="dauer"]:checked', form)?.value || "",
+      kommentar: form.kommentar.value,
+    });
+  };
+  form.addEventListener("input", sichereEntwurf);
+  form.addEventListener("change", (e) => {
+    sichereEntwurf();
+    if (e.target.name === "dauer" && e.target.value === "kommt drauf an" && !form.dauerNotiz.value) {
+      form.dauerNotiz.focus();
+    }
+  });
+
+  $(".fav-grid").addEventListener("click", (e) => {
     const topBtn = e.target.closest("[data-fav-top]");
     if (topBtn) {
       toggleTopFavorit(topBtn.dataset.favTop);
@@ -1147,28 +1226,49 @@ function formular() {
     const wochenIds = berechneWochenKompatibel();
     const favSlugs = ZIELE.filter((z) => favoriten.has(z.slug)).map((z) => z.slug);
     if (topFavorit && favSlugs.includes(topFavorit)) {
-      // Nr. 1 immer an die erste Stelle der Favoritenliste setzen
       favSlugs.splice(favSlugs.indexOf(topFavorit), 1);
       favSlugs.unshift(topFavorit);
     }
+
+    const zDaten = berechneKalenderDaten();
+    const zielNotiz = form.zielNotiz.value.trim();
+    const zeitNotiz = form.zeitNotiz.value.trim();
+    const dauerNotiz = form.dauerNotiz.value.trim();
+    const dauerWahl = $('input[name="dauer"]:checked', form)?.value || "";
+    const kommentar = form.kommentar.value.trim();
+
+    // Alle Notizen zusätzlich gebündelt, falls jemand nur eine Spalte liest.
+    const sammelNotiz = [
+      zielNotiz ? `[Ziele] ${zielNotiz}` : "",
+      zeitNotiz ? `[Zeit] ${zeitNotiz}` : "",
+      dauerNotiz ? `[Dauer] ${dauerNotiz}` : "",
+      kommentar,
+    ]
+      .filter(Boolean)
+      .join(" | ");
 
     const antwort = {
       id: store.get("id", null) || neueId(),
       name,
       topFavorit: topFavorit ? zielVon(topFavorit)?.kurz || "" : "",
       favoriten: favSlugs.map((s) => zielVon(s)?.kurz).filter(Boolean),
+      zielNotiz,
       tage: { ...tageStatus },
+      zeitNotiz,
       wochen: WOCHEN.filter((w) => wochenIds.includes(w.id)).map((w) => w.text),
       wochenIds,
-      unsicher: form.unsicher.checked,
-      dauer: $('input[name="dauer"]:checked', form)?.value || "",
-      kommentar: form.kommentar.value.trim(),
+      unsicher: zDaten.markiert === 0,
+      dauer: dauerNotiz && (!dauerWahl || dauerWahl === "kommt drauf an") ? `${dauerWahl ? dauerWahl + ": " : ""}${dauerNotiz}` : dauerWahl,
+      dauerNotiz,
+      kommentar,
+      alleNotizen: sammelNotiz,
     };
     store.set("id", antwort.id);
     store.set("antwort", { ...antwort, gesendet: false });
 
     if (!CONFIG.endpoint) {
-      status.textContent = "Fast fertig: Das Google Sheet wird gerade noch verbunden. Deine Auswahl ist auf diesem Gerät gespeichert – schick sie später einfach mit einem Klick ab.";
+      status.textContent =
+        "Fast fertig: Das Google Sheet wird gerade noch verbunden. Deine Eingaben sind hier gespeichert – später reicht ein Klick zum Abschicken.";
       return;
     }
 
@@ -1204,7 +1304,7 @@ function formular() {
       if (daten.topFavorit) stuecke.push(`Nr. 1: ${daten.topFavorit}`);
       else if (daten.favoriten?.length) stuecke.push(`Favoriten: ${daten.favoriten.join(", ")}`);
       const z = berechneKalenderDaten();
-      if (z.gut + z.ok > 0) stuecke.push(`${z.gut + z.ok} mögliche Tage eingetragen`);
+      if (z.gut + z.ok > 0) stuecke.push(`${z.gut + z.ok} mögliche Tage`);
       if (daten.dauer) stuecke.push(daten.dauer);
       info.textContent = stuecke.join(" · ");
       info.hidden = stuecke.length === 0;
@@ -1220,13 +1320,11 @@ function neueId() {
 async function sende(antwort) {
   const body = JSON.stringify(antwort);
   try {
-    // text/plain vermeidet den CORS-Preflight, den Apps Script nicht beantwortet.
     const res = await fetch(CONFIG.endpoint, { method: "POST", body, redirect: "follow" });
     const json = await res.json();
     if (!json.ok) throw new Error(json.fehler || "Fehler");
   } catch (err) {
     if (err instanceof TypeError) {
-      // Antwort nicht lesbar (CORS): blind senden. Doppelte Einträge verhindert die ID im Sheet.
       await fetch(CONFIG.endpoint, { method: "POST", body, mode: "no-cors" });
       return;
     }
@@ -1240,12 +1338,14 @@ async function sende(antwort) {
 
 function klicks() {
   document.addEventListener("click", (e) => {
-    const pill = e.target.closest(".eintragen-pill");
-    if (pill) {
-      e.preventDefault();
-      root.dataset.ansicht = "mitmachen";
-      $("#mitmachen")?.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" });
-      return;
+    const internerLink = e.target.closest('a[href^="#"]');
+    if (internerLink && !internerLink.hasAttribute("data-menu-link")) {
+      const ziel = document.querySelector(internerLink.getAttribute("href"));
+      if (ziel) {
+        e.preventDefault();
+        ziel.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" });
+        return;
+      }
     }
     const herz = e.target.closest("[data-herz]");
     if (herz) return toggleFavorit(herz.dataset.herz, herz);

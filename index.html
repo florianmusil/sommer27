@@ -20,8 +20,8 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20261201211000">
-  <script type="module" src="js/app.js?v=20261201211000"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261201214200">
+  <script type="module" src="js/app.js?v=20261201214200"></script>
 </head>
 <body>
   <a class="skip" href="#mitmachen">Direkt zum Eintragen</a>
@@ -60,77 +60,94 @@
       <div class="mitmachen__inner">
         <header class="mitmachen__kopf">
           <h2 id="mitmachen-title" class="mitmachen__title">Und, wohin würdest du?</h2>
-          <p class="mitmachen__lead">Völlig unverbindlich. Trag ein, was dich reizt und an welchen Tagen es bei dir geht – dann sehen wir beim Planen sofort, wo wir zusammenkommen.</p>
+          <p class="mitmachen__lead">Unverbindlich fürs gemeinsame Planen. Klick an, was für dich passt – und wo Kästchen nicht reichen, schreib es einfach kurz dazu.</p>
         </header>
 
         <form class="form" novalidate>
-          <fieldset class="feld feld--block">
+          <fieldset class="feld feld--abschnitt">
             <div class="feld__kopf">
-              <legend class="feld__titel">Deine Favoriten</legend>
+              <legend class="feld__titel">Wohin zieht es dich?</legend>
               <p class="feld__status" id="fav-zusammenfassung" aria-live="polite"></p>
             </div>
-            <p class="feld__hilfe">Was du oben mit dem Herz gemerkt hast, ist schon ausgewählt. Bei mehreren Zielen kannst du zusätzlich deine persönliche Nr. 1 krönen.</p>
-            <div class="fav-liste"></div>
+            <p class="feld__hilfe">Deine Herzen von oben sind schon übernommen. Tipp alle Ziele an, bei denen du gern dabei wärst – und kröne auf Wunsch deine Nr. 1.</p>
+            <div class="fav-grid"></div>
+            <div class="zusatz">
+              <label class="zusatz__label" for="ziel-notiz">Eigene Anmerkung zu den Zielen <span class="optional">optional</span></label>
+              <input class="eingabe eingabe--kompakt" id="ziel-notiz" name="zielNotiz" type="text" maxlength="300" placeholder="z. B. „Kanada nur unter 2.500 €“, „Hauptsache kein Mietwagen“, eigene Idee …">
+            </div>
           </fieldset>
 
-          <fieldset class="feld feld--block">
+          <fieldset class="feld feld--abschnitt">
             <div class="feld__kopf">
-              <legend class="feld__titel">Wann passt es dir?</legend>
+              <legend class="feld__titel">Wann passt es dir im Sommer?</legend>
             </div>
-            <p class="feld__hilfe">Am schnellsten: Setz erst deine freien Monate auf Grün und streich danach nur die Tage oder Wochenenden an, an denen du verplant bist. Du kannst auch über mehrere Tage ziehen.</p>
+            <p class="feld__hilfe">Graue Tage bedeuten automatisch <strong>„Weiß ich noch nicht“</strong>. Du kannst alles auf einmal auf „Ja“ setzen, über <strong>KW</strong> ganze Wochen anklicken, darüberziehen und einzelne Tage jederzeit überschreiben.</p>
 
-            <div class="kal-schnell" role="group" aria-label="Schnellauswahl">
-              <button class="schnell-btn" type="button" data-schnell="sommer">Juli &amp; August grün</button>
-              <button class="schnell-btn" type="button" data-schnell="juli">Juli grün</button>
-              <button class="schnell-btn" type="button" data-schnell="august">August grün</button>
-              <button class="schnell-btn schnell-btn--reset" type="button" data-schnell="leer" hidden>Zurücksetzen</button>
+            <div class="kalender-blatt">
+              <div class="kal-schnell" role="group" aria-label="Schnellauswahl">
+                <button class="schnell-btn schnell-btn--ja" type="button" data-schnell="alles-ja">
+                  <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4 6.5 11.6 12.8 4.8"/></svg>
+                  <span>Alles auf „Ja“</span>
+                </button>
+                <button class="schnell-btn" type="button" data-schnell="juli-ja">Juli auf „Ja“</button>
+                <button class="schnell-btn" type="button" data-schnell="august-ja">August auf „Ja“</button>
+                <button class="schnell-btn schnell-btn--reset" type="button" data-schnell="alles-offen">Alles auf „Weiß noch nicht“</button>
+              </div>
+
+              <div class="kal-pinsel-leiste">
+                <span class="kal-pinsel__hinweis">Markieren als:</span>
+                <div class="kal-pinsel" role="radiogroup" aria-label="Markierungs-Stift">
+                  <button class="pinsel pinsel--gut ist-aktiv" type="button" role="radio" aria-checked="true" data-pinsel="gut">
+                    <span class="pinsel__punkt" aria-hidden="true">
+                      <svg viewBox="0 0 16 16"><path d="M3.2 8.4 6.5 11.6 12.8 4.8"/></svg>
+                    </span>
+                    <span>Ja, passt</span>
+                  </button>
+                  <button class="pinsel pinsel--ok" type="button" role="radio" aria-checked="false" data-pinsel="ok">
+                    <span class="pinsel__punkt" aria-hidden="true">
+                      <svg viewBox="0 0 16 16"><path d="M3 8c1.5-2 3.2-2 5 0s3.5 2 5 0"/></svg>
+                    </span>
+                    <span>Eher ungern</span>
+                  </button>
+                  <button class="pinsel pinsel--nein" type="button" role="radio" aria-checked="false" data-pinsel="nein">
+                    <span class="pinsel__punkt" aria-hidden="true">
+                      <svg viewBox="0 0 16 16"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>
+                    </span>
+                    <span>Geht nicht</span>
+                  </button>
+                  <button class="pinsel pinsel--offen" type="button" role="radio" aria-checked="false" data-pinsel="offen">
+                    <span class="pinsel__punkt" aria-hidden="true">?</span>
+                    <span>Weiß noch nicht</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="kalender"></div>
+
+              <p class="kal-fazit" id="kal-fazit" aria-live="polite"></p>
             </div>
 
-            <div class="kal-pinsel" role="radiogroup" aria-label="Markierungs-Stift">
-              <button class="pinsel pinsel--gut ist-aktiv" type="button" role="radio" aria-checked="true" data-pinsel="gut">
-                <span class="pinsel__punkt" aria-hidden="true">
-                  <svg viewBox="0 0 16 16"><path d="M3.2 8.4 6.5 11.6 12.8 4.8"/></svg>
-                </span>
-                <span>Passt gut</span>
-              </button>
-              <button class="pinsel pinsel--ok" type="button" role="radio" aria-checked="false" data-pinsel="ok">
-                <span class="pinsel__punkt" aria-hidden="true">
-                  <svg viewBox="0 0 16 16"><path d="M3 8c1.5-2 3.2-2 5 0s3.5 2 5 0"/></svg>
-                </span>
-                <span>Notfalls ok</span>
-              </button>
-              <button class="pinsel pinsel--nein" type="button" role="radio" aria-checked="false" data-pinsel="nein">
-                <span class="pinsel__punkt" aria-hidden="true">
-                  <svg viewBox="0 0 16 16"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>
-                </span>
-                <span>Geht nicht</span>
-              </button>
+            <div class="zusatz">
+              <label class="zusatz__label" for="zeit-notiz">Eigene Anmerkung zum Zeitraum <span class="optional">optional</span></label>
+              <input class="eingabe eingabe--kompakt" id="zeit-notiz" name="zeitNotiz" type="text" maxlength="300" placeholder="z. B. „Prüfungstermine kommen erst im Jänner“, „Ferialjob noch offen“ …">
             </div>
-
-            <div class="kalender"></div>
-
-            <p class="kal-fazit" id="kal-fazit" aria-live="polite"></p>
-
-            <label class="check">
-              <input type="checkbox" name="unsicher">
-              <span class="check__box" aria-hidden="true">
-                <svg viewBox="0 0 16 16"><path d="M3.2 8.4 6.5 11.6 12.8 4.8"/></svg>
-              </span>
-              <span>Ich weiß meine genauen Sommertage aktuell noch nicht</span>
-            </label>
           </fieldset>
 
-          <fieldset class="feld feld--block">
+          <fieldset class="feld feld--abschnitt">
             <legend class="feld__titel">Wie lange wärst du dabei?</legend>
-            <p class="feld__hilfe">Je nach Ziel – für manche reicht eine Woche, weiter weg eher zwei.</p>
             <div class="segmente" role="radiogroup">
               <label><input type="radio" name="dauer" value="1 Woche"><span>1 Woche</span></label>
               <label><input type="radio" name="dauer" value="2 Wochen"><span>2 Wochen</span></label>
-              <label><input type="radio" name="dauer" value="beides"><span>Beides passt</span></label>
+              <label><input type="radio" name="dauer" value="beides"><span>1–2 Wochen</span></label>
+              <label><input type="radio" name="dauer" value="kommt drauf an"><span>Kommt drauf an</span></label>
+            </div>
+            <div class="zusatz">
+              <label class="zusatz__label" for="dauer-notiz">Genauer dazuschreiben <span class="optional">optional</span></label>
+              <input class="eingabe eingabe--kompakt" id="dauer-notiz" name="dauerNotiz" type="text" maxlength="200" placeholder="z. B. „10–12 Tage wären ideal“ oder „Azoren 1 Woche, Asien 2 Wochen“ …">
             </div>
           </fieldset>
 
-          <div class="feld feld--block feld--person">
+          <div class="feld feld--abschnitt feld--person">
             <div class="feld__zeile">
               <label class="feld__titel" for="name">Dein Name</label>
               <input class="eingabe" id="name" name="name" type="text" autocomplete="given-name" placeholder="Vorname reicht" maxlength="60" required>
@@ -138,12 +155,12 @@
             </div>
 
             <div class="feld__zeile">
-              <label class="feld__titel" for="kommentar">Noch was? <span class="optional">optional</span></label>
-              <textarea class="eingabe" id="kommentar" name="kommentar" rows="3" maxlength="800" placeholder="Prüfungstermine, besondere Wünsche, Fragen …"></textarea>
+              <label class="feld__titel" for="kommentar">Sonst noch was? <span class="optional">optional</span></label>
+              <textarea class="eingabe" id="kommentar" name="kommentar" rows="3" maxlength="800" placeholder="Wünsche, Fragen, Budget-Gedanken oder was wir sonst wissen sollten …"></textarea>
             </div>
           </div>
 
-          <button class="btn btn--gelb btn--gross" type="submit">Antwort speichern</button>
+          <button class="btn btn--abschicken btn--gross" type="submit">Antwort speichern</button>
           <p class="form__status" role="status" aria-live="polite"></p>
         </form>
 
@@ -151,8 +168,8 @@
           <div class="danke__karte">
             <h3 class="danke__title"></h3>
             <p class="danke__zusammenfassung" id="danke-info"></p>
-            <p class="danke__text">Wir legen alle Kalender nebeneinander und melden uns. Wenn sich bei dir noch ein Termin verschiebt, kannst du deine Antwort hier jederzeit anpassen.</p>
-            <button class="btn btn--glas" type="button" data-aendern>Antwort bearbeiten</button>
+            <p class="danke__text">Wir legen alle Antworten nebeneinander und melden uns. Wenn sich bei dir noch etwas verschiebt, kannst du es hier jederzeit ändern.</p>
+            <button class="btn btn--abschicken" type="button" data-aendern>Antwort bearbeiten</button>
           </div>
         </div>
       </div>
