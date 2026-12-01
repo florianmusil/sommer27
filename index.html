@@ -20,14 +20,19 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20261201201812">
-  <script type="module" src="js/app.js?v=20261201201812"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261201210200">
+  <script type="module" src="js/app.js?v=20261201210200"></script>
 </head>
 <body>
   <a class="skip" href="#mitmachen">Direkt zum Eintragen</a>
 
   <header class="topbar" aria-label="Fortschritt">
     <ol class="progress" aria-hidden="true"></ol>
+    <a class="eintragen-pill glass" href="#mitmachen" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>
+      <span class="eintragen-pill__zahl">0</span>
+      <span>Eintragen</span>
+    </a>
     <button class="menu-btn glass" type="button" aria-haspopup="dialog" aria-controls="menu" aria-label="Menü öffnen">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
       <span class="menu-btn__count" hidden></span>
@@ -53,28 +58,71 @@
 
     <section class="mitmachen" id="mitmachen" aria-labelledby="mitmachen-title">
       <div class="mitmachen__inner">
-        <h2 id="mitmachen-title" class="mitmachen__title">Und, wohin würdest du?</h2>
-        <p class="mitmachen__lead">Unverbindlich. Damit wir sehen, was bei euch geht und was euch reizt.</p>
+        <header class="mitmachen__kopf">
+          <h2 id="mitmachen-title" class="mitmachen__title">Und, wohin würdest du?</h2>
+          <p class="mitmachen__lead">Völlig unverbindlich. Trag ein, was dich reizt und an welchen Tagen es bei dir geht – dann sehen wir beim Planen sofort, wo wir zusammenkommen.</p>
+        </header>
 
         <form class="form" novalidate>
-          <fieldset class="feld">
-            <legend class="feld__titel">Deine Favoriten</legend>
-            <p class="feld__hilfe">Was du mit dem Herz gemerkt hast, ist schon drin.</p>
-            <div class="chips chips--ziele"></div>
+          <fieldset class="feld feld--block">
+            <div class="feld__kopf">
+              <legend class="feld__titel">Deine Favoriten</legend>
+              <p class="feld__status" id="fav-zusammenfassung" aria-live="polite"></p>
+            </div>
+            <p class="feld__hilfe">Was du oben mit dem Herz gemerkt hast, ist schon ausgewählt. Bei mehreren Zielen kannst du zusätzlich deine persönliche Nr. 1 krönen.</p>
+            <div class="fav-liste"></div>
           </fieldset>
 
-          <fieldset class="feld">
-            <legend class="feld__titel">Wann hättest du Zeit?</legend>
-            <p class="feld__hilfe">Tipp alle Wochen an, in denen du könntest.</p>
-            <div class="wochen"></div>
+          <fieldset class="feld feld--block">
+            <div class="feld__kopf">
+              <legend class="feld__titel">Wann passt es dir?</legend>
+            </div>
+            <p class="feld__hilfe">Am schnellsten: Setz erst deine freien Monate auf Grün und streich danach nur die Tage oder Wochenenden an, an denen du verplant bist. Du kannst auch über mehrere Tage ziehen.</p>
+
+            <div class="kal-schnell" role="group" aria-label="Schnellauswahl">
+              <button class="schnell-btn" type="button" data-schnell="sommer">Juli &amp; August grün</button>
+              <button class="schnell-btn" type="button" data-schnell="juli">Juli grün</button>
+              <button class="schnell-btn" type="button" data-schnell="august">August grün</button>
+              <button class="schnell-btn schnell-btn--reset" type="button" data-schnell="leer" hidden>Zurücksetzen</button>
+            </div>
+
+            <div class="kal-pinsel" role="radiogroup" aria-label="Markierungs-Stift">
+              <button class="pinsel pinsel--gut ist-aktiv" type="button" role="radio" aria-checked="true" data-pinsel="gut">
+                <span class="pinsel__punkt" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><path d="M3.2 8.4 6.5 11.6 12.8 4.8"/></svg>
+                </span>
+                <span>Passt gut</span>
+              </button>
+              <button class="pinsel pinsel--ok" type="button" role="radio" aria-checked="false" data-pinsel="ok">
+                <span class="pinsel__punkt" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><path d="M3 8c1.5-2 3.2-2 5 0s3.5 2 5 0"/></svg>
+                </span>
+                <span>Notfalls ok</span>
+              </button>
+              <button class="pinsel pinsel--nein" type="button" role="radio" aria-checked="false" data-pinsel="nein">
+                <span class="pinsel__punkt" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>
+                </span>
+                <span>Geht nicht</span>
+              </button>
+            </div>
+
+            <div class="kalender"></div>
+
+            <p class="kal-fazit" id="kal-fazit" aria-live="polite"></p>
+
             <label class="check">
               <input type="checkbox" name="unsicher">
-              <span>Weiß ich noch nicht genau</span>
+              <span class="check__box" aria-hidden="true">
+                <svg viewBox="0 0 16 16"><path d="M3.2 8.4 6.5 11.6 12.8 4.8"/></svg>
+              </span>
+              <span>Ich weiß meine genauen Sommertage aktuell noch nicht</span>
             </label>
           </fieldset>
 
-          <fieldset class="feld">
-            <legend class="feld__titel">Wie lange?</legend>
+          <fieldset class="feld feld--block">
+            <legend class="feld__titel">Wie lange wärst du dabei?</legend>
+            <p class="feld__hilfe">Je nach Ziel – für manche reicht eine Woche, weiter weg eher zwei.</p>
             <div class="segmente" role="radiogroup">
               <label><input type="radio" name="dauer" value="1 Woche"><span>1 Woche</span></label>
               <label><input type="radio" name="dauer" value="2 Wochen"><span>2 Wochen</span></label>
@@ -82,25 +130,30 @@
             </div>
           </fieldset>
 
-          <div class="feld">
-            <label class="feld__titel" for="name">Dein Name</label>
-            <input class="eingabe" id="name" name="name" type="text" autocomplete="given-name" maxlength="60" required>
-            <p class="feld__fehler" id="name-fehler" hidden>Sag uns kurz, wer du bist.</p>
+          <div class="feld feld--block feld--person">
+            <div class="feld__zeile">
+              <label class="feld__titel" for="name">Dein Name</label>
+              <input class="eingabe" id="name" name="name" type="text" autocomplete="given-name" placeholder="Vorname reicht" maxlength="60" required>
+              <p class="feld__fehler" id="name-fehler" hidden>Trag bitte kurz deinen Namen ein, damit wir die Antwort zuordnen können.</p>
+            </div>
+
+            <div class="feld__zeile">
+              <label class="feld__titel" for="kommentar">Noch was? <span class="optional">optional</span></label>
+              <textarea class="eingabe" id="kommentar" name="kommentar" rows="3" maxlength="800" placeholder="Prüfungstermine, besondere Wünsche, Fragen …"></textarea>
+            </div>
           </div>
 
-          <div class="feld">
-            <label class="feld__titel" for="kommentar">Noch was? <span class="optional">optional</span></label>
-            <textarea class="eingabe" id="kommentar" name="kommentar" rows="3" maxlength="800" placeholder="Ideen, Wünsche, Fragen …"></textarea>
-          </div>
-
-          <button class="btn btn--schwarz btn--gross" type="submit">Abschicken</button>
+          <button class="btn btn--gelb btn--gross" type="submit">Antwort speichern</button>
           <p class="form__status" role="status" aria-live="polite"></p>
         </form>
 
         <div class="danke" hidden tabindex="-1">
-          <h3 class="danke__title"></h3>
-          <p class="danke__text">Wir schauen uns alles an und melden uns. Wenn sich bei dir was ändert, kannst du es hier jederzeit anpassen.</p>
-          <button class="btn btn--schwarz" type="button" data-aendern>Antwort ändern</button>
+          <div class="danke__karte">
+            <h3 class="danke__title"></h3>
+            <p class="danke__zusammenfassung" id="danke-info"></p>
+            <p class="danke__text">Wir legen alle Kalender nebeneinander und melden uns. Wenn sich bei dir noch ein Termin verschiebt, kannst du deine Antwort hier jederzeit anpassen.</p>
+            <button class="btn btn--glas" type="button" data-aendern>Antwort bearbeiten</button>
+          </div>
         </div>
       </div>
 

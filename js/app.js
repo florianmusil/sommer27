@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261201201812";
-import { BILDER } from "./bilder.js?v=20261201201812";
-import { CONFIG } from "./config.js?v=20261201201812";
-import { animateSpring, project, rubberband } from "./spring.js?v=20261201201812";
+import { ZIELE, WOCHEN } from "./content.js?v=20261201210200";
+import { BILDER } from "./bilder.js?v=20261201210200";
+import { CONFIG } from "./config.js?v=20261201210200";
+import { animateSpring, project, rubberband } from "./spring.js?v=20261201210200";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -18,6 +18,57 @@ const altText = (credit, fallback) =>
   credit ? credit.titel.replace(/\.(jpe?g|png|tiff?)$/i, "").replace(/_/g, " ") : fallback;
 
 const HERZ = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>`;
+const CHECK_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4 6.5 11.6 12.8 4.8"/></svg>`;
+const WELLE_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8c1.5-2 3.2-2 5 0s3.5 2 5 0"/></svg>`;
+const KREUZ_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>`;
+const STERN_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.1l1.75 3.6 3.97.56-2.88 2.79.69 3.95L8 11.12 4.47 13l.69-3.95-2.88-2.79 3.97-.56z"/></svg>`;
+
+const STATUS_ICON = {
+  gut: CHECK_SVG,
+  ok: WELLE_SVG,
+  nein: KREUZ_SVG,
+};
+
+const STATUS_TEXT = {
+  gut: "Passt gut",
+  ok: "Notfalls ok",
+  nein: "Geht nicht",
+};
+
+const WOCHENTAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+const MONATSNAMEN = { 6: "Juni", 7: "Juli", 8: "August", 9: "Sept." };
+const RAND_KURZ = { 6: "Jun", 9: "Sep" };
+
+/* ------------------------------------------------------------------ */
+/* Kalenderdaten: 28. Juni bis 5. September 2027 (70 Tage)             */
+/* ------------------------------------------------------------------ */
+
+function erzeugeSommertage() {
+  const start = Date.UTC(2027, 5, 28); // Mo, 28.06.2027
+  const ende = Date.UTC(2027, 8, 5);   // So, 05.09.2027
+  const liste = [];
+  for (let ms = start; ms <= ende; ms += 86400000) {
+    const d = new Date(ms);
+    const jahr = d.getUTCFullYear();
+    const monat = d.getUTCMonth() + 1;
+    const tag = d.getUTCDate();
+    const wt = (d.getUTCDay() + 6) % 7; // 0 = Mo ... 6 = So
+    const iso = `${jahr}-${String(monat).padStart(2, "0")}-${String(tag).padStart(2, "0")}`;
+    liste.push({
+      iso,
+      monat,
+      tag,
+      wt,
+      rand: monat === 6 || monat === 9,
+      anzeigeMonat: monat === 6 ? 7 : monat === 9 ? 8 : monat,
+      kurz: `${tag}. ${MONATSNAMEN[monat]}`,
+    });
+  }
+  return liste;
+}
+
+const ALLE_TAGE = erzeugeSommertage();
+const TAG_MAP = new Map(ALLE_TAGE.map((t) => [t.iso, t]));
 
 /* ------------------------------------------------------------------ */
 /* Speicher                                                            */
@@ -41,7 +92,42 @@ const store = {
   },
 };
 
-const favoriten = new Set(store.get("favoriten", []));
+const favoriten = new Set(store.get("favoriten", []).filter((s) => zielVon(s)));
+let topFavorit = store.get("topFavorit", null);
+if (topFavorit && !favoriten.has(topFavorit)) topFavorit = null;
+
+function ladeTage() {
+  const roh = store.get("tage", null);
+  const sauber = {};
+  if (roh && typeof roh === "object") {
+    for (const [iso, wert] of Object.entries(roh)) {
+      if (TAG_MAP.has(iso) && (wert === "gut" || wert === "ok" || wert === "nein")) {
+        sauber[iso] = wert;
+      }
+    }
+    return sauber;
+  }
+  // Falls früher schon Wochen gespeichert wurden, in grüne Tage übernehmen.
+  const alt = store.get("antwort", null);
+  if (alt && Array.isArray(alt.wochenIds)) {
+    for (const wocheId of alt.wochenIds) {
+      const idx = ALLE_TAGE.findIndex((t) => t.iso === wocheId);
+      if (idx >= 0) {
+        for (let k = 0; k < 7 && idx + k < ALLE_TAGE.length; k++) {
+          sauber[ALLE_TAGE[idx + k].iso] = "gut";
+        }
+      }
+    }
+  }
+  return sauber;
+}
+
+let tageStatus = ladeTage();
+let aktiverPinsel = "gut";
+
+function speichereTage() {
+  store.set("tage", tageStatus);
+}
 
 /* ------------------------------------------------------------------ */
 /* Bilder                                                              */
@@ -94,7 +180,7 @@ function baueZiele() {
       <div class="ziel__bild">${heroPicture(z.slug, { eager: i === 0, alt: z.name })}</div>
       <div class="ziel__text">
         <p class="ziel__land">${esc(z.land)}</p>
-        <h2 class="ziel__name" id="t-${z.slug}"><span>${esc(z.kurz)}</span></h2>
+        <h2 class="ziel__name" id="t-${z.slug}" data-open="${z.slug}"><span>${esc(z.kurz)}</span></h2>
         <p class="ziel__hook">${esc(z.hook)}</p>
         <ul class="fakten">${z.fakten
           .map((f) => `<li><span class="fakt__wert">${esc(f.wert)}</span><span class="fakt__text">${esc(f.text)}</span></li>`)
@@ -135,73 +221,171 @@ function baueMenue() {
 }
 
 function baueFormular() {
-  $(".chips--ziele").innerHTML = ZIELE.map(
-    (z) => `<label class="chip">
-      <input type="checkbox" name="favoriten" value="${z.slug}">
-      <span><img src="img/${z.slug}/thumb-160.webp" alt="" width="32" height="32" loading="lazy">${esc(z.kurz)}</span>
-    </label>`,
-  ).join("");
+  $(".fav-liste").innerHTML = ZIELE.map((z) => {
+    const [temp, flug, preis] = z.fakten;
+    const flugKurz = /\d\s*h$/.test(flug.wert) ? `${flug.wert} Flug` : flug.wert;
+    return `<div class="fav-karte" data-fav-karte="${z.slug}">
+      <button class="fav-karte__haupt" type="button" data-fav-toggle="${z.slug}" aria-pressed="false">
+        <img class="fav-karte__bild" src="img/${z.slug}/thumb-160.webp" alt="" width="42" height="42" loading="lazy">
+        <span class="fav-karte__info">
+          <span class="fav-karte__name">${esc(z.kurz)}</span>
+          <span class="fav-karte__meta">${esc(preis.wert)} · ${esc(temp.wert)} · ${esc(flugKurz)}</span>
+        </span>
+        <span class="fav-karte__check" aria-hidden="true">${CHECK_SVG}</span>
+      </button>
+      <button class="fav-karte__top" type="button" data-fav-top="${z.slug}" aria-pressed="false" aria-label="${esc(z.kurz)} als Nummer 1 markieren" hidden>
+        ${STERN_SVG}
+        <span class="fav-karte__top-text">Nr. 1</span>
+      </button>
+    </div>`;
+  }).join("");
 
-  const monate = [...new Set(WOCHEN.map((w) => w.monat))];
-  $(".wochen").innerHTML = monate
-    .map(
-      (m) => `<div class="wochen__monat"><p class="wochen__titel">${m}</p>${WOCHEN.filter((w) => w.monat === m)
-        .map(
-          (w) => `<label class="woche"><input type="checkbox" name="wochen" value="${w.id}"><span>${esc(w.text)}</span></label>`,
-        )
-        .join("")}</div>`,
-    )
+  const monatsKonfig = [
+    { nr: 7, titel: "Juli 2027", sub: "inkl. 28.–30. Juni" },
+    { nr: 8, titel: "August 2027", sub: "inkl. 1.–5. Sept." },
+  ];
+
+  $(".kalender").innerHTML = monatsKonfig
+    .map((m) => {
+      const tage = ALLE_TAGE.filter((t) => t.anzeigeMonat === m.nr);
+      const vorlauf = tage[0].wt;
+      const nachlauf = (7 - ((vorlauf + tage.length) % 7)) % 7;
+      const zellen = [
+        ...Array.from({ length: vorlauf }, () => `<span class="tag-leer" aria-hidden="true"></span>`),
+        ...tage.map((t) => {
+          const klassen = ["tag"];
+          if (t.wt >= 5) klassen.push("tag--we");
+          if (t.rand) klassen.push("tag--rand");
+          return `<button class="${klassen.join(" ")}" type="button" data-tag="${t.iso}">
+            <span class="tag__zahl">${t.tag}</span>
+            ${t.rand ? `<span class="tag__monat">${RAND_KURZ[t.monat]}</span>` : ""}
+            <span class="tag__zeichen" aria-hidden="true"></span>
+          </button>`;
+        }),
+        ...Array.from({ length: nachlauf }, () => `<span class="tag-leer" aria-hidden="true"></span>`),
+      ];
+      return `<div class="monat">
+        <div class="monat__kopf">
+          <p class="monat__titel">${m.titel}</p>
+          <span class="monat__sub">${m.sub}</span>
+        </div>
+        <div class="monat__wochentage" aria-hidden="true">
+          ${WOCHENTAGE.map((w) => `<span>${w}</span>`).join("")}
+        </div>
+        <div class="monat__tage">${zellen.join("")}</div>
+      </div>`;
+    })
     .join("");
 }
 
 // Jeder Name füllt die Zeile: kurze Namen werden riesig, lange passen gerade hinein.
 function passeNamenAn() {
-  const max = Math.min(innerHeight * 0.21, innerWidth > 900 ? 240 : 170);
+  const max = Math.min(innerHeight * 0.21, innerWidth > 900 ? 220 : 170);
   for (const h of $$(".ziel__name")) {
     const span = h.firstElementChild;
+    const containerBreite = h.parentElement?.clientWidth ? h.parentElement.clientWidth - parseFloat(getComputedStyle(h.parentElement).paddingLeft) * 2 : innerWidth - 44;
     h.style.fontSize = "100px";
     const breite = span.getBoundingClientRect().width;
     if (!breite) continue;
-    const groesse = Math.max(48, Math.min(max, (100 * h.clientWidth) / breite));
+    const groesse = Math.max(48, Math.min(max, (100 * containerBreite) / breite));
     h.style.fontSize = `${Math.floor(groesse)}px`;
   }
 }
 
 /* ------------------------------------------------------------------ */
-/* Favoriten                                                           */
+/* Favoriten & Nr. 1                                                   */
 /* ------------------------------------------------------------------ */
 
 function zeigeFavoriten() {
+  if (topFavorit && !favoriten.has(topFavorit)) {
+    topFavorit = null;
+    store.set("topFavorit", null);
+  }
+
   $$("[data-herz]").forEach((b) => b.setAttribute("aria-pressed", favoriten.has(b.dataset.herz)));
   $$("[data-menu-herz]").forEach((s) => s.classList.toggle("an", favoriten.has(s.dataset.menuHerz)));
-  $$('.chips--ziele input').forEach((i) => (i.checked = favoriten.has(i.value)));
+
+  $$("[data-fav-karte]").forEach((karte) => {
+    const slug = karte.dataset.favKarte;
+    const istFav = favoriten.has(slug);
+    const istTop = topFavorit === slug;
+    karte.classList.toggle("ist-fav", istFav);
+    karte.classList.toggle("ist-top", istTop);
+
+    const haupt = $("[data-fav-toggle]", karte);
+    haupt.setAttribute("aria-pressed", istFav);
+
+    const topBtn = $("[data-fav-top]", karte);
+    topBtn.hidden = !istFav;
+    topBtn.setAttribute("aria-pressed", istTop);
+    $(".fav-karte__top-text", topBtn).textContent = istTop ? "Meine Nr. 1" : "Nr. 1?";
+  });
+
+  const favText = $("#fav-zusammenfassung");
+  if (favText) {
+    if (favoriten.size === 0) {
+      favText.textContent = "Noch nichts gewählt";
+    } else {
+      const topName = topFavorit ? zielVon(topFavorit)?.kurz : null;
+      const anzahlWort = favoriten.size === 1 ? "1 Favorit" : `${favoriten.size} Favoriten`;
+      favText.textContent = topName ? `${anzahlWort} · Nr. 1: ${topName}` : anzahlWort;
+    }
+  }
+
   const herz = $("[data-sheet-herz]");
   if (herz && aktuellesSheet) {
     const an = favoriten.has(aktuellesSheet);
     herz.setAttribute("aria-pressed", an);
     herz.querySelector("span").textContent = an ? "Gemerkt" : "Merken";
   }
+
   const zahl = $(".menu-btn__count");
   zahl.hidden = favoriten.size === 0;
   zahl.textContent = favoriten.size;
+
+  const pill = $(".eintragen-pill");
+  if (pill) {
+    pill.hidden = favoriten.size === 0;
+    $(".eintragen-pill__zahl", pill).textContent = favoriten.size;
+  }
 }
 
 function toggleFavorit(slug, quelle) {
   const an = !favoriten.has(slug);
-  if (an) favoriten.add(slug);
-  else favoriten.delete(slug);
+  if (an) {
+    favoriten.add(slug);
+  } else {
+    favoriten.delete(slug);
+    if (topFavorit === slug) {
+      topFavorit = null;
+      store.set("topFavorit", null);
+    }
+  }
   store.set("favoriten", [...favoriten]);
   zeigeFavoriten();
   if (an) {
     navigator.vibrate?.(10);
-    quelle?.classList.remove("pop");
-    void quelle?.offsetWidth;
-    quelle?.classList.add("pop");
-    if (!store.get("toast-gesehen", false)) {
-      store.set("toast-gesehen", true);
-      toast("Gemerkt. Eintragen kannst du dich ganz unten.");
+    if (quelle?.hasAttribute("data-herz") || quelle?.hasAttribute("data-sheet-herz")) {
+      quelle.classList.remove("pop");
+      void quelle.offsetWidth;
+      quelle.classList.add("pop");
+      if (!store.get("toast-gesehen", false)) {
+        store.set("toast-gesehen", true);
+        toast("Gemerkt. Rechts oben kommst du jederzeit direkt zum Eintragen.");
+      }
     }
   }
+}
+
+function toggleTopFavorit(slug) {
+  if (!favoriten.has(slug)) {
+    favoriten.add(slug);
+    store.set("favoriten", [...favoriten]);
+  }
+  topFavorit = topFavorit === slug ? null : slug;
+  store.set("topFavorit", topFavorit);
+  navigator.vibrate?.(8);
+  zeigeFavoriten();
 }
 
 let toastTimer = 0;
@@ -216,7 +400,304 @@ function toast(text) {
   el.textContent = text;
   el.classList.add("an");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("an"), 3200);
+  toastTimer = setTimeout(() => el.classList.remove("an"), 3400);
+}
+
+/* ------------------------------------------------------------------ */
+/* Tages-Kalender: Pinsel, Schnellstart, Ziehen & Auswertung           */
+/* ------------------------------------------------------------------ */
+
+function aktualisiereTagKnopf(btn) {
+  const iso = btn.dataset.tag;
+  const info = TAG_MAP.get(iso);
+  const status = tageStatus[iso] || "";
+  if (status) {
+    btn.dataset.status = status;
+    $(".tag__zeichen", btn).innerHTML = STATUS_ICON[status];
+    btn.setAttribute("aria-label", `${WOCHENTAGE[info.wt]}, ${info.kurz}: ${STATUS_TEXT[status]}`);
+  } else {
+    delete btn.dataset.status;
+    $(".tag__zeichen", btn).innerHTML = "";
+    btn.setAttribute("aria-label", `${WOCHENTAGE[info.wt]}, ${info.kurz}: nicht markiert`);
+  }
+}
+
+function zeigeAlleTage() {
+  $$(".tag[data-tag]").forEach(aktualisiereTagKnopf);
+  aktualisiereKalenderFazit();
+}
+
+function setzePinsel(wert) {
+  aktiverPinsel = wert;
+  $$("[data-pinsel]").forEach((b) => {
+    const aktiv = b.dataset.pinsel === wert;
+    b.classList.toggle("ist-aktiv", aktiv);
+    b.setAttribute("aria-checked", aktiv);
+  });
+}
+
+function setzeTagStatus(iso, zielWert) {
+  if (!TAG_MAP.has(iso)) return false;
+  const vorher = tageStatus[iso] || null;
+  if (vorher === zielWert) return false;
+  if (zielWert) tageStatus[iso] = zielWert;
+  else delete tageStatus[iso];
+  const btn = $(`.tag[data-tag="${iso}"]`);
+  if (btn) aktualisiereTagKnopf(btn);
+  return true;
+}
+
+function berechneKalenderDaten() {
+  let gut = 0;
+  let ok = 0;
+  let nein = 0;
+  let laufStart = null;
+  let laufLaenge = 0;
+  let bestStart = null;
+  let bestEnde = null;
+  let bestLaenge = 0;
+
+  for (const t of ALLE_TAGE) {
+    const s = tageStatus[t.iso];
+    if (s === "gut") gut++;
+    else if (s === "ok") ok++;
+    else if (s === "nein") nein++;
+
+    if (s === "gut" || s === "ok") {
+      if (laufLaenge === 0) laufStart = t;
+      laufLaenge++;
+      if (laufLaenge > bestLaenge) {
+        bestLaenge = laufLaenge;
+        bestStart = laufStart;
+        bestEnde = t;
+      }
+    } else {
+      laufLaenge = 0;
+      laufStart = null;
+    }
+  }
+
+  return { gut, ok, nein, gesamt: gut + ok + nein, bestLaenge, bestStart, bestEnde };
+}
+
+function formatSpanne(a, b) {
+  if (!a || !b) return "";
+  if (a.iso === b.iso) return a.kurz;
+  if (a.monat === b.monat) return `${a.tag}.–${b.tag}. ${MONATSNAMEN[a.monat]}`;
+  return `${a.kurz} – ${b.kurz}`;
+}
+
+function aktualisiereKalenderFazit() {
+  const fazit = $("#kal-fazit");
+  const resetBtn = $('[data-schnell="leer"]');
+  const unsicher = $('input[name="unsicher"]')?.checked;
+  const d = berechneKalenderDaten();
+
+  if (resetBtn) resetBtn.hidden = d.gesamt === 0;
+  if (!fazit) return;
+
+  if (d.gesamt === 0) {
+    fazit.innerHTML = unsicher
+      ? "Vermerkt: <strong>Termine aktuell noch offen</strong>. Du kannst trotzdem schon einzelne Sperrtage eintragen, falls du welche kennst."
+      : "Noch keine Tage markiert. Tipp oben auf <strong>Juli &amp; August grün</strong>, wenn du bis auf einzelne Ausnahmen Zeit hast.";
+    return;
+  }
+
+  if (d.gut + d.ok === 0 && d.nein > 0) {
+    const wort = d.nein === 1 ? "1 Tag" : `${d.nein} Tage`;
+    fazit.innerHTML = `<strong>${wort} gesperrt</strong> · Tipp kurz auf <strong>Juli &amp; August grün</strong>, falls die übrigen Tage bei dir passen.`;
+    return;
+  }
+
+  const teile = [];
+  if (d.gut > 0) teile.push(`<strong>${d.gut}</strong> gut`);
+  if (d.ok > 0) teile.push(`<strong>${d.ok}</strong> notfalls`);
+  if (d.nein > 0) teile.push(`<strong>${d.nein}</strong> geht nicht`);
+
+  let fenster = "";
+  if (d.bestLaenge >= 5) {
+    fenster = ` · Längstes Fenster am Stück: <strong>${d.bestLaenge} Tage</strong> (${esc(formatSpanne(d.bestStart, d.bestEnde))})`;
+  }
+  fazit.innerHTML = teile.join(" · ") + fenster;
+}
+
+function schnellAuswahl(art) {
+  if (art === "leer") {
+    tageStatus = {};
+    speichereTage();
+    setzePinsel("gut");
+    zeigeAlleTage();
+    return;
+  }
+
+  const zielMonate = art === "juli" ? [7] : art === "august" ? [8] : [7, 8];
+  const zielTage = ALLE_TAGE.filter((t) => zielMonate.includes(t.monat));
+  const hatUnmarkierte = zielTage.some((t) => !tageStatus[t.iso]);
+
+  for (const t of zielTage) {
+    // Bestehende Sperr- oder Notfalls-Tage nicht überschreiben, solange noch leere Tage aufgefüllt werden.
+    if (!hatUnmarkierte || !tageStatus[t.iso]) {
+      tageStatus[t.iso] = "gut";
+    }
+  }
+
+  speichereTage();
+  // Direkt auf „Geht nicht“ umschalten, damit man sofort die Ausnahmen rausstreichen kann.
+  setzePinsel("nein");
+  navigator.vibrate?.(10);
+  zeigeAlleTage();
+}
+
+function richteKalenderEin() {
+  const kal = $(".kalender");
+
+  $$("[data-pinsel]").forEach((btn) => {
+    btn.addEventListener("click", () => setzePinsel(btn.dataset.pinsel));
+  });
+
+  $$("[data-schnell]").forEach((btn) => {
+    btn.addEventListener("click", () => schnellAuswahl(btn.dataset.schnell));
+  });
+
+  $('input[name="unsicher"]')?.addEventListener("change", aktualisiereKalenderFazit);
+
+  let unterdrueckeKlickBis = 0;
+
+  // Normaler Klick und Tastatur (Enter / Leertaste) auf einem Tag
+  kal.addEventListener("click", (e) => {
+    const btn = e.target.closest(".tag[data-tag]");
+    if (!btn) return;
+    if (performance.now() < unterdrueckeKlickBis) return;
+    const iso = btn.dataset.tag;
+    const neu = tageStatus[iso] === aktiverPinsel ? null : aktiverPinsel;
+    setzeTagStatus(iso, neu);
+    speichereTage();
+    aktualisiereKalenderFazit();
+  });
+
+  // Maus: über mehrere Tage ziehen
+  let mausZug = null;
+  kal.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    const btn = e.target.closest(".tag[data-tag]");
+    if (!btn) return;
+    const iso = btn.dataset.tag;
+    mausZug = {
+      startX: e.clientX,
+      startY: e.clientY,
+      startIso: iso,
+      zielWert: tageStatus[iso] === aktiverPinsel ? null : aktiverPinsel,
+      aktiv: false,
+      letzterIso: null,
+    };
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!mausZug || e.pointerType !== "mouse") return;
+    if (!mausZug.aktiv) {
+      if (Math.hypot(e.clientX - mausZug.startX, e.clientY - mausZug.startY) < 5) return;
+      mausZug.aktiv = true;
+      setzeTagStatus(mausZug.startIso, mausZug.zielWert);
+      mausZug.letzterIso = mausZug.startIso;
+    }
+    const ziel = document.elementFromPoint(e.clientX, e.clientY)?.closest(".tag[data-tag]");
+    if (ziel && ziel.dataset.tag !== mausZug.letzterIso) {
+      mausZug.letzterIso = ziel.dataset.tag;
+      setzeTagStatus(ziel.dataset.tag, mausZug.zielWert);
+    }
+  });
+
+  window.addEventListener("pointerup", (e) => {
+    if (!mausZug || e.pointerType !== "mouse") return;
+    if (mausZug.aktiv) {
+      unterdrueckeKlickBis = performance.now() + 260;
+      speichereTage();
+      aktualisiereKalenderFazit();
+    }
+    mausZug = null;
+  });
+
+  // Touch: vertikales Wischen scrollt ganz normal, seitliches Ziehen (oder kurzes Halten) malt Tage an
+  let touchZug = null;
+  kal.addEventListener(
+    "touchstart",
+    (e) => {
+      if (e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const btn = e.target.closest(".tag[data-tag]");
+      if (!btn) return;
+      const iso = btn.dataset.tag;
+      const zielWert = tageStatus[iso] === aktiverPinsel ? null : aktiverPinsel;
+      const halteTimer = setTimeout(() => {
+        if (!touchZug || touchZug.modus) return;
+        touchZug.modus = "mal";
+        touchZug.letzterIso = iso;
+        setzeTagStatus(iso, zielWert);
+        navigator.vibrate?.(8);
+      }, 210);
+      touchZug = {
+        startX: t.clientX,
+        startY: t.clientY,
+        startIso: iso,
+        zielWert,
+        modus: null,
+        letzterIso: null,
+        halteTimer,
+      };
+    },
+    { passive: true },
+  );
+
+  kal.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!touchZug || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = t.clientX - touchZug.startX;
+      const dy = t.clientY - touchZug.startY;
+
+      if (!touchZug.modus) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        clearTimeout(touchZug.halteTimer);
+        if (Math.abs(dx) >= Math.abs(dy)) {
+          touchZug.modus = "mal";
+          touchZug.letzterIso = touchZug.startIso;
+          setzeTagStatus(touchZug.startIso, touchZug.zielWert);
+          navigator.vibrate?.(6);
+        } else {
+          touchZug.modus = "scroll";
+          return;
+        }
+      }
+
+      if (touchZug.modus === "mal") {
+        e.preventDefault();
+        const el = document.elementFromPoint(t.clientX, t.clientY)?.closest(".tag[data-tag]");
+        if (el && el.dataset.tag !== touchZug.letzterIso) {
+          touchZug.letzterIso = el.dataset.tag;
+          if (setzeTagStatus(el.dataset.tag, touchZug.zielWert)) {
+            navigator.vibrate?.(4);
+          }
+        }
+      }
+    },
+    { passive: false },
+  );
+
+  const touchEnde = () => {
+    if (!touchZug) return;
+    clearTimeout(touchZug.halteTimer);
+    if (touchZug.modus === "mal") {
+      unterdrueckeKlickBis = performance.now() + 320;
+      speichereTage();
+      aktualisiereKalenderFazit();
+    }
+    touchZug = null;
+  };
+  kal.addEventListener("touchend", touchEnde);
+  kal.addEventListener("touchcancel", touchEnde);
+
+  zeigeAlleTage();
 }
 
 /* ------------------------------------------------------------------ */
@@ -278,7 +759,7 @@ function beobachteAbschnitte() {
           theme.content = getComputedStyle(el).getPropertyValue("--tief").trim() || "#000";
         } else if (el.classList.contains("mitmachen")) {
           root.dataset.ansicht = "mitmachen";
-          theme.content = "#ffd84d";
+          theme.content = "#0d1110";
         } else {
           root.dataset.ansicht = "intro";
           theme.content = "#000000";
@@ -606,6 +1087,19 @@ function overlays() {
 /* Formular                                                            */
 /* ------------------------------------------------------------------ */
 
+function berechneWochenKompatibel() {
+  const ids = [];
+  for (const w of WOCHEN) {
+    const startIdx = ALLE_TAGE.findIndex((t) => t.iso === w.id);
+    if (startIdx < 0) continue;
+    const woche = ALLE_TAGE.slice(startIdx, startIdx + 7);
+    const hatSperre = woche.some((t) => tageStatus[t.iso] === "nein");
+    const anzahlMoeglich = woche.filter((t) => tageStatus[t.iso] === "gut" || tageStatus[t.iso] === "ok").length;
+    if (!hatSperre && anzahlMoeglich >= 5) ids.push(w.id);
+  }
+  return ids;
+}
+
 function formular() {
   const form = $(".form");
   const danke = $(".danke");
@@ -613,19 +1107,23 @@ function formular() {
   const knopf = $('button[type="submit"]', form);
   const gespeichert = store.get("antwort", null);
 
-  // Gespeicherte Antwort wiederherstellen.
   if (gespeichert) {
     form.name.value = gespeichert.name || "";
     form.kommentar.value = gespeichert.kommentar || "";
     form.unsicher.checked = !!gespeichert.unsicher;
-    $$('input[name="wochen"]', form).forEach((i) => (i.checked = (gespeichert.wochenIds || []).includes(i.value)));
     $$('input[name="dauer"]', form).forEach((i) => (i.checked = i.value === gespeichert.dauer));
-    if (gespeichert.gesendet) zeigeDanke(gespeichert.name);
+    aktualisiereKalenderFazit();
+    if (gespeichert.gesendet) zeigeDanke(gespeichert);
   }
 
-  $(".chips--ziele").addEventListener("change", (e) => {
-    const i = e.target.closest('input[name="favoriten"]');
-    if (i && i.checked !== favoriten.has(i.value)) toggleFavorit(i.value);
+  $(".fav-liste").addEventListener("click", (e) => {
+    const topBtn = e.target.closest("[data-fav-top]");
+    if (topBtn) {
+      toggleTopFavorit(topBtn.dataset.favTop);
+      return;
+    }
+    const haupt = e.target.closest("[data-fav-toggle]");
+    if (haupt) toggleFavorit(haupt.dataset.favToggle, haupt);
   });
 
   form.name.addEventListener("input", () => {
@@ -640,14 +1138,25 @@ function formular() {
       form.name.setAttribute("aria-invalid", "true");
       form.name.setAttribute("aria-describedby", "name-fehler");
       $("#name-fehler").hidden = false;
-      form.name.focus();
+      form.name.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "center" });
+      form.name.focus({ preventScroll: true });
       return;
     }
-    const wochenIds = $$('input[name="wochen"]:checked', form).map((i) => i.value);
+
+    const wochenIds = berechneWochenKompatibel();
+    const favSlugs = ZIELE.filter((z) => favoriten.has(z.slug)).map((z) => z.slug);
+    if (topFavorit && favSlugs.includes(topFavorit)) {
+      // Nr. 1 immer an die erste Stelle der Favoritenliste setzen
+      favSlugs.splice(favSlugs.indexOf(topFavorit), 1);
+      favSlugs.unshift(topFavorit);
+    }
+
     const antwort = {
       id: store.get("id", null) || neueId(),
       name,
-      favoriten: ZIELE.filter((z) => favoriten.has(z.slug)).map((z) => z.kurz),
+      topFavorit: topFavorit ? zielVon(topFavorit)?.kurz || "" : "",
+      favoriten: favSlugs.map((s) => zielVon(s)?.kurz).filter(Boolean),
+      tage: { ...tageStatus },
       wochen: WOCHEN.filter((w) => wochenIds.includes(w.id)).map((w) => w.text),
       wochenIds,
       unsicher: form.unsicher.checked,
@@ -658,22 +1167,23 @@ function formular() {
     store.set("antwort", { ...antwort, gesendet: false });
 
     if (!CONFIG.endpoint) {
-      status.textContent = "Fast fertig: Das Eintragen wird gerade eingerichtet. Deine Antwort ist hier gespeichert, probier es bitte später nochmal.";
+      status.textContent = "Fast fertig: Das Google Sheet wird gerade noch verbunden. Deine Auswahl ist auf diesem Gerät gespeichert – schick sie später einfach mit einem Klick ab.";
       return;
     }
 
     knopf.disabled = true;
-    knopf.textContent = "Wird gesendet …";
+    knopf.textContent = "Wird gespeichert …";
     status.textContent = "";
     try {
       await sende(antwort);
-      store.set("antwort", { ...antwort, gesendet: true });
-      zeigeDanke(name);
+      const fertig = { ...antwort, gesendet: true };
+      store.set("antwort", fertig);
+      zeigeDanke(fertig);
     } catch {
-      status.textContent = "Hat nicht geklappt. Hast du Netz? Probier es nochmal.";
+      status.textContent = "Hat nicht geklappt. Bist du online? Probier es bitte nochmal.";
     } finally {
       knopf.disabled = false;
-      knopf.textContent = "Abschicken";
+      knopf.textContent = "Antwort speichern";
     }
   });
 
@@ -683,10 +1193,21 @@ function formular() {
     form.name.focus();
   });
 
-  function zeigeDanke(name) {
+  function zeigeDanke(daten) {
     form.hidden = true;
     danke.hidden = false;
-    $(".danke__title").textContent = `Danke, ${name}!`;
+    $(".danke__title").textContent = `Danke, ${daten.name}!`;
+    const info = $("#danke-info");
+    if (info) {
+      const stuecke = [];
+      if (daten.topFavorit) stuecke.push(`Nr. 1: ${daten.topFavorit}`);
+      else if (daten.favoriten?.length) stuecke.push(`Favoriten: ${daten.favoriten.join(", ")}`);
+      const z = berechneKalenderDaten();
+      if (z.gut + z.ok > 0) stuecke.push(`${z.gut + z.ok} mögliche Tage eingetragen`);
+      if (daten.dauer) stuecke.push(daten.dauer);
+      info.textContent = stuecke.join(" · ");
+      info.hidden = stuecke.length === 0;
+    }
     danke.focus({ preventScroll: true });
   }
 }
@@ -722,9 +1243,6 @@ function klicks() {
     if (herz) return toggleFavorit(herz.dataset.herz, herz);
     const auf = e.target.closest("[data-open]");
     if (auf) return oeffneSheet(auf.dataset.open, auf);
-    // Tippen aufs Foto öffnet ebenfalls die Details.
-    const ziel = e.target.closest(".ziel");
-    if (ziel && !e.target.closest("a, button")) oeffneSheet(ziel.dataset.slug, $("[data-open]", ziel));
   });
 }
 
@@ -732,6 +1250,7 @@ baueIntro();
 baueZiele();
 baueMenue();
 baueFormular();
+richteKalenderEin();
 passeNamenAn();
 document.fonts?.ready.then(passeNamenAn);
 let namenTimer = 0;
