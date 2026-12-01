@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sommer 2027 – Wohin?</title>
+  <meta name="description" content="Acht Ideen für den Sommer 2027: ein bis zwei Wochen im Juli oder August, ab Wien.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#000000">
+  <meta property="og:title" content="Sommer 2027 – Wohin?">
+  <meta property="og:description" content="Acht Ideen für den Sommer: ein bis zwei Wochen im Juli oder August, ab Wien.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://florianmusil.github.io/sommer27/">
+  <meta property="og:locale" content="de_AT">
+  <meta property="og:image" content="https://florianmusil.github.io/sommer27/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Sommer 2027 – Wohin? Fotos von sechs der Ziele">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <link rel="icon" href="img/icon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#mitmachen">Direkt zum Eintragen</a>
+
+  <header class="topbar" aria-label="Fortschritt">
+    <ol class="progress" aria-hidden="true"></ol>
+    <button class="menu-btn glass" type="button" aria-haspopup="dialog" aria-controls="menu" aria-label="Menü öffnen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>
+      <span class="menu-btn__count" hidden></span>
+    </button>
+  </header>
+
+  <main class="deck">
+    <section class="intro" id="start" aria-labelledby="intro-title">
+      <div class="intro__bg" aria-hidden="true"></div>
+      <div class="intro__inner">
+        <p class="intro__kicker">Sommer 2027 <span class="intro__by">Florian &amp; Stephan</span></p>
+        <h1 id="intro-title" class="visually-hidden">Sommer 2027 – acht Ideen</h1>
+        <ol class="intro__list"></ol>
+        <div class="intro__foot">
+          <p class="intro__lead">Ein bis zwei Wochen im Juli oder August, ab Wien. Schau dich um und merk dir mit dem Herz, was dich reizt.</p>
+          <a class="btn btn--gelb" href="#bali">Anschauen</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ziele werden von app.js eingefügt -->
+    <div class="ziele"></div>
+
+    <section class="mitmachen" id="mitmachen" aria-labelledby="mitmachen-title">
+      <div class="mitmachen__inner">
+        <h2 id="mitmachen-title" class="mitmachen__title">Und, wohin würdest du?</h2>
+        <p class="mitmachen__lead">Unverbindlich. Damit wir sehen, was bei euch geht und was euch reizt.</p>
+
+        <form class="form" novalidate>
+          <fieldset class="feld">
+            <legend class="feld__titel">Deine Favoriten</legend>
+            <p class="feld__hilfe">Was du mit dem Herz gemerkt hast, ist schon drin.</p>
+            <div class="chips chips--ziele"></div>
+          </fieldset>
+
+          <fieldset class="feld">
+            <legend class="feld__titel">Wann hättest du Zeit?</legend>
+            <p class="feld__hilfe">Tipp alle Wochen an, in denen du könntest.</p>
+            <div class="wochen"></div>
+            <label class="check">
+              <input type="checkbox" name="unsicher">
+              <span>Weiß ich noch nicht genau</span>
+            </label>
+          </fieldset>
+
+          <fieldset class="feld">
+            <legend class="feld__titel">Wie lange?</legend>
+            <div class="segmente" role="radiogroup">
+              <label><input type="radio" name="dauer" value="1 Woche"><span>1 Woche</span></label>
+              <label><input type="radio" name="dauer" value="2 Wochen"><span>2 Wochen</span></label>
+              <label><input type="radio" name="dauer" value="beides"><span>Beides passt</span></label>
+            </div>
+          </fieldset>
+
+          <div class="feld">
+            <label class="feld__titel" for="name">Dein Name</label>
+            <input class="eingabe" id="name" name="name" type="text" autocomplete="given-name" maxlength="60" required>
+            <p class="feld__fehler" id="name-fehler" hidden>Sag uns kurz, wer du bist.</p>
+          </div>
+
+          <div class="feld">
+            <label class="feld__titel" for="kommentar">Noch was? <span class="optional">optional</span></label>
+            <textarea class="eingabe" id="kommentar" name="kommentar" rows="3" maxlength="800" placeholder="Ideen, Wünsche, Fragen …"></textarea>
+          </div>
+
+          <button class="btn btn--schwarz btn--gross" type="submit">Abschicken</button>
+          <p class="form__status" role="status" aria-live="polite"></p>
+        </form>
+
+        <div class="danke" hidden tabindex="-1">
+          <h3 class="danke__title"></h3>
+          <p class="danke__text">Wir schauen uns alles an und melden uns. Wenn sich bei dir was ändert, kannst du es hier jederzeit anpassen.</p>
+          <button class="btn btn--schwarz" type="button" data-aendern>Antwort ändern</button>
+        </div>
+      </div>
+
+      <footer class="fuss">
+        <p>Fragen? Schreib Florian oder Stephan.</p>
+        <button class="link" type="button" data-credits>Fotonachweise</button>
+      </footer>
+    </section>
+  </main>
+
+  <!-- Detailansicht -->
+  <div class="scrim" hidden></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>
+    <div class="sheet__grab" aria-hidden="true"><span></span></div>
+    <button class="sheet__close glass" type="button" aria-label="Schließen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="sheet__scroll"></div>
+    <div class="sheet__bar">
+      <button class="btn btn--herz" type="button" aria-pressed="false" data-sheet-herz>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>
+        <span>Merken</span>
+      </button>
+      <button class="btn btn--gelb" type="button" data-sheet-weiter></button>
+    </div>
+  </div>
+
+  <!-- Menü -->
+  <div class="overlay menu" id="menu" role="dialog" aria-modal="true" aria-label="Menü" hidden>
+    <div class="overlay__head">
+      <p class="overlay__title">Alle Ziele</p>
+      <button class="overlay__close" type="button" aria-label="Menü schließen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <ol class="menu__liste"></ol>
+    <div class="menu__aktionen">
+      <a class="btn btn--gelb" href="#mitmachen" data-menu-link>Eintragen</a>
+      <button class="btn btn--glas" type="button" data-qr>QR-Code zeigen</button>
+    </div>
+  </div>
+
+  <!-- QR-Code -->
+  <div class="overlay qr" role="dialog" aria-modal="true" aria-label="QR-Code zum Teilen" hidden>
+    <div class="overlay__head">
+      <p class="overlay__title">Scannen und mitschauen</p>
+      <button class="overlay__close" type="button" aria-label="QR-Code schließen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="qr__code"><img src="img/qr.svg" alt="QR-Code zu dieser Seite" width="320" height="320"></div>
+    <p class="qr__url"></p>
+  </div>
+
+  <!-- Fotonachweise -->
+  <div class="overlay credits" role="dialog" aria-modal="true" aria-label="Fotonachweise" hidden>
+    <div class="overlay__head">
+      <p class="overlay__title">Fotonachweise</p>
+      <button class="overlay__close" type="button" aria-label="Fotonachweise schließen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="credits__liste"></div>
+  </div>
+
+  <noscript><p class="noscript">Diese Seite braucht JavaScript.</p></noscript>
+</body>
+</html>
