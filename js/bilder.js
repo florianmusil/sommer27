@@ -546,5 +546,69 @@ export const BILDER = {
    "tief": "#26190d",
    "hell": "#e2d0c0"
   }
+ },
+ "china": {
+  "bilder": {
+   "mauer": {
+    "titel": "Great Wall of China July 2006.JPG",
+    "autor": "Velatrix",
+    "lizenz": "CC0",
+    "lizenz_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Great_Wall_of_China_July_2006.JPG"
+   },
+   "palast": {
+    "titel": "The Forbidden City - View from Coal Hill.jpg",
+    "autor": "Pixelflake",
+    "lizenz": "CC BY-SA 3.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:The_Forbidden_City_-_View_from_Coal_Hill.jpg"
+   },
+   "steinwald": {
+    "titel": "Shilin Yunnan China Shilin-Stone-Forest-02.jpg",
+    "autor": "CEphoto, Uwe Aranas",
+    "lizenz": "CC BY-SA 3.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Shilin_Yunnan_China_Shilin-Stone-Forest-02.jpg"
+   },
+   "lijiang": {
+    "titel": "Lijiang Yunnan Heritage-shops-in-old-town-01.jpg",
+    "autor": "CEphoto, Uwe Aranas",
+    "lizenz": "CC BY-SA 3.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Lijiang_Yunnan_Heritage-shops-in-old-town-01.jpg"
+   },
+   "schneeberg": {
+    "titel": "Lijiang Yunnan China Jade-Dragon-Snow-Mountain-01.jpg",
+    "autor": "CEphoto, Uwe Aranas",
+    "lizenz": "CC BY-SA 3.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Lijiang_Yunnan_China_Jade-Dragon-Snow-Mountain-01.jpg"
+   },
+   "kloster": {
+    "titel": "Songzanlin Monastery - the \"Little Potala Palace\" - panoramio - Colin W.jpg",
+    "autor": "Colin W",
+    "lizenz": "CC BY-SA 3.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Songzanlin_Monastery_-_the_%22Little_Potala_Palace%22_-_panoramio_-_Colin_W.jpg"
+   },
+   "danxia": {
+    "titel": "Danxia-landform-1562852.jpg",
+    "autor": "iamangela9",
+    "lizenz": "CC0",
+    "lizenz_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "quelle": "https://commons.wikimedia.org/wiki/File:Danxia-landform-1562852.jpg"
+   }
+  },
+  "hero": {
+   "titel": "20090529 Great Wall 8219.jpg",
+   "autor": "Jakub Hałun",
+   "lizenz": "CC BY-SA 3.0",
+   "lizenz_url": "https://creativecommons.org/licenses/by-sa/3.0",
+   "quelle": "https://commons.wikimedia.org/wiki/File:20090529_Great_Wall_8219.jpg"
+  },
+  "farben": {
+   "tief": "#251c0e",
+   "hell": "#e1d5c1"
+  }
  }
 };
