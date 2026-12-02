@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261202195500";
-import { BILDER } from "./bilder.js?v=20261202195500";
-import { CONFIG } from "./config.js?v=20261202195500";
-import { animateSpring, project } from "./spring.js?v=20261202195500";
+import { ZIELE, WOCHEN } from "./content.js?v=20261202200500";
+import { BILDER } from "./bilder.js?v=20261202200500";
+import { CONFIG } from "./config.js?v=20261202200500";
+import { animateSpring, project } from "./spring.js?v=20261202200500";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -1036,13 +1036,38 @@ function sheetInhalt(slug) {
   const z = zielVon(slug);
   const b = bilderVon(slug);
   const summe = z.route.reduce((s, r) => s + r.naechte, 0);
-  const highlights = z.highlights
-    .map((h) => {
-      const c = h.bild && b.bilder?.[h.bild];
+  const items = z.highlights.map((h) => ({
+    h,
+    hatBild: Boolean(h.bild && b.bilder?.[h.bild]),
+  }));
+  const weit = new Set();
+  for (let i = 0; i < items.length; ) {
+    if (!items[i].hatBild) {
+      i += 1;
+      continue;
+    }
+    const start = i;
+    while (i < items.length && items[i].hatBild) i += 1;
+    const len = i - start;
+    if (len % 2 === 1) {
+      weit.add(start);
+    } else if (len >= 6) {
+      weit.add(start);
+      weit.add(i - 1);
+    }
+  }
+
+  const highlights = items
+    .map(({ h, hatBild }, idx) => {
       const p = `img/${slug}/${h.bild}`;
-      return `<article class="hl${c ? "" : " hl--text"}">
-        ${c ? `<figure class="hl__bild">
-            <img src="${p}-900.webp" srcset="${p}-900.webp 900w, ${p}-1600.webp 1600w" sizes="(min-width: 760px) 760px, 100vw"
+      const istWeit = weit.has(idx);
+      const klassen = hatBild ? (istWeit ? "hl hl--weit" : "hl") : "hl hl--text";
+      const sizes = istWeit
+        ? "(min-width: 760px) 688px, calc(100vw - 44px)"
+        : "(min-width: 760px) 340px, (min-width: 640px) 46vw, calc(100vw - 44px)";
+      return `<article class="${klassen}">
+        ${hatBild ? `<figure class="hl__bild">
+            <img src="${p}-900.webp" srcset="${p}-900.webp 900w, ${p}-1600.webp 1600w" sizes="${sizes}"
               width="1600" height="1067" alt="" loading="lazy" decoding="async">
           </figure>` : ""}
         <div class="hl__text"><h4>${txt(h.titel)}</h4><p>${txt(h.text)}</p></div>
@@ -1067,7 +1092,7 @@ function sheetInhalt(slug) {
       .join("")}</ul>
 
     <h3 class="s-kapitel">Was dich erwartet</h3>
-    ${highlights}
+    <div class="hl-liste">${highlights}</div>
 
     <h3 class="s-kapitel">So könnte die Reise aussehen</h3>
     <ol class="route">${z.route
