@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261202195000";
-import { BILDER } from "./bilder.js?v=20261202195000";
-import { CONFIG } from "./config.js?v=20261202195000";
-import { animateSpring, project } from "./spring.js?v=20261202195000";
+import { ZIELE, WOCHEN } from "./content.js?v=20261202195500";
+import { BILDER } from "./bilder.js?v=20261202195500";
+import { CONFIG } from "./config.js?v=20261202195500";
+import { animateSpring, project } from "./spring.js?v=20261202195500";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -1371,7 +1371,10 @@ function overlays() {
   $$(".overlay__close").forEach((b) => b.addEventListener("click", () => schliesseOverlay()));
   $$(".overlay").forEach((o) =>
     o.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") schliesseOverlay();
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        schliesseOverlay();
+      }
       if (e.key === "Tab") fokusFalle(e, o);
     }),
   );
