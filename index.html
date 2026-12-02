@@ -20,8 +20,8 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20261201215900">
-  <script type="module" src="js/app.js?v=20261201215900"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261202073000">
+  <script type="module" src="js/app.js?v=20261202073000"></script>
 </head>
 <body>
   <a class="skip" href="#mitmachen">Direkt zum Eintragen</a>
@@ -59,6 +59,10 @@
     <section class="mitmachen" id="mitmachen" aria-labelledby="mitmachen-title">
       <div class="mitmachen__inner">
         <header class="mitmachen__kopf">
+          <a class="zurueck-link" href="#bali">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5V3.5M4 7.2 8 3.2l4 4"/></svg>
+            <span>Zurück zu den Zielen</span>
+          </a>
           <h2 id="mitmachen-title" class="mitmachen__title">Und, wohin würdest du?</h2>
           <p class="mitmachen__lead">Unverbindlich fürs gemeinsame Planen. Klick an, was für dich passt – und wo Kästchen nicht reichen, schreib es einfach kurz dazu.</p>
         </header>
@@ -151,7 +155,7 @@
             <div class="feld__zeile">
               <label class="feld__titel" for="name">Dein Name</label>
               <input class="eingabe" id="name" name="name" type="text" autocomplete="given-name" placeholder="Vorname reicht" maxlength="60" required>
-              <p class="feld__fehler" id="name-fehler" hidden>Trag bitte kurz deinen Namen ein, damit wir die Antwort zuordnen können.</p>
+              <p class="feld__fehler" id="name-fehler" role="alert" hidden>Trag bitte kurz deinen Namen ein, damit wir die Antwort zuordnen können.</p>
             </div>
 
             <div class="feld__zeile">

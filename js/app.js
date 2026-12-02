@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261201215900";
-import { BILDER } from "./bilder.js?v=20261201215900";
-import { CONFIG } from "./config.js?v=20261201215900";
-import { animateSpring, project, rubberband } from "./spring.js?v=20261201215900";
+import { ZIELE, WOCHEN } from "./content.js?v=20261202073000";
+import { BILDER } from "./bilder.js?v=20261202073000";
+import { CONFIG } from "./config.js?v=20261202073000";
+import { animateSpring, project, rubberband } from "./spring.js?v=20261202073000";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -37,7 +37,6 @@ const STATUS_TEXT = {
 
 const WOCHENTAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const MONATSNAMEN = { 6: "Juni", 7: "Juli", 8: "August", 9: "Sept." };
-const RAND_KURZ = { 6: "Jun", 8: "Aug", 9: "Sep" };
 const PFEIL_RECHTS_SVG = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.2 2.5 7.8 6l-3.6 3.5"/></svg>`;
 
 /* ------------------------------------------------------------------ */
@@ -243,8 +242,7 @@ function baueMonatsWochen(monatNr) {
           if (zelle.wt >= 5) klassen.push("tag--we");
           if (zelle.rand) klassen.push("tag--rand");
           return `<button class="${klassen.join(" ")}" type="button" data-tag="${zelle.iso}">
-            <span class="tag__zahl">${zelle.tag}</span>
-            ${zelle.rand ? `<span class="tag__monat">${RAND_KURZ[zelle.monat]}</span>` : ""}
+            <span class="tag__zahl">${zelle.rand ? `${zelle.tag}.${zelle.monat}.` : zelle.tag}</span>
             <span class="tag__zeichen" aria-hidden="true"></span>
           </button>`;
         })
@@ -668,8 +666,22 @@ function richteKalenderEin() {
     };
   });
 
+  const beendeMausZug = () => {
+    if (!mausZug) return;
+    if (mausZug.aktiv) {
+      unterdrueckeKlickBis = performance.now() + 260;
+      speichereTage();
+      aktualisiereKalenderFazit();
+    }
+    mausZug = null;
+  };
+
   window.addEventListener("pointermove", (e) => {
     if (!mausZug || e.pointerType !== "mouse") return;
+    if ((e.buttons & 1) === 0) {
+      beendeMausZug();
+      return;
+    }
     if (!mausZug.aktiv) {
       if (Math.hypot(e.clientX - mausZug.startX, e.clientY - mausZug.startY) < 5) return;
       mausZug.aktiv = true;
@@ -684,14 +696,10 @@ function richteKalenderEin() {
   });
 
   window.addEventListener("pointerup", (e) => {
-    if (!mausZug || e.pointerType !== "mouse") return;
-    if (mausZug.aktiv) {
-      unterdrueckeKlickBis = performance.now() + 260;
-      speichereTage();
-      aktualisiereKalenderFazit();
-    }
-    mausZug = null;
+    if (e.pointerType === "mouse") beendeMausZug();
   });
+  window.addEventListener("pointercancel", beendeMausZug);
+  window.addEventListener("blur", beendeMausZug);
 
   // Touch: vertikales Wischen scrollt ganz normal, seitliches Ziehen (oder kurzes Halten) malt Tage an
   let touchZug = null;
@@ -1075,7 +1083,11 @@ function sheetGesten() {
   $("[data-sheet-herz]").addEventListener("click", (e) => aktuellesSheet && toggleFavorit(aktuellesSheet, e.currentTarget));
   $("[data-sheet-weiter]").addEventListener("click", (e) => {
     const ziel = e.currentTarget.dataset.ziel;
-    schliesseSheet(0, () => document.getElementById(ziel)?.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth" }));
+    schliesseSheet(0, () => {
+      const el = document.getElementById(ziel);
+      if (el?.id === "mitmachen") el.scrollTop = 0;
+      el?.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth" });
+    });
   });
 
   sheet.addEventListener("keydown", (e) => {
@@ -1181,7 +1193,7 @@ function formular() {
   const knopf = $('button[type="submit"]', form);
   const gespeichert = store.get("antwort", null);
   const entwurf = store.get("entwurf", null);
-  const vorlage = gespeichert || entwurf;
+  const vorlage = entwurf || gespeichert;
 
   if (vorlage) {
     form.name.value = vorlage.name || "";
@@ -1189,18 +1201,21 @@ function formular() {
     form.zeitNotiz.value = vorlage.zeitNotiz || "";
     form.dauerNotiz.value = vorlage.dauerNotiz || "";
     form.kommentar.value = vorlage.kommentar || "";
-    $$('input[name="dauer"]', form).forEach((i) => (i.checked = i.value === vorlage.dauer));
+    const gespeicherteDauerWahl = vorlage.dauerWahl ?? vorlage.dauer ?? "";
+    $$('input[name="dauer"]', form).forEach((i) => (i.checked = i.value === gespeicherteDauerWahl));
     aktualisiereKalenderFazit();
     if (gespeichert?.gesendet) zeigeDanke(gespeichert);
   }
 
   const sichereEntwurf = () => {
+    const wahl = $('input[name="dauer"]:checked', form)?.value || "";
     store.set("entwurf", {
       name: form.name.value,
       zielNotiz: form.zielNotiz.value,
       zeitNotiz: form.zeitNotiz.value,
       dauerNotiz: form.dauerNotiz.value,
-      dauer: $('input[name="dauer"]:checked', form)?.value || "",
+      dauerWahl: wahl,
+      dauer: wahl,
       kommentar: form.kommentar.value,
     });
   };
@@ -1274,6 +1289,7 @@ function formular() {
       wochen: WOCHEN.filter((w) => wochenIds.includes(w.id)).map((w) => w.text),
       wochenIds,
       unsicher: zDaten.markiert === 0,
+      dauerWahl,
       dauer: dauerNotiz && (!dauerWahl || dauerWahl === "kommt drauf an") ? `${dauerWahl ? dauerWahl + ": " : ""}${dauerNotiz}` : dauerWahl,
       dauerNotiz,
       kommentar,
@@ -1281,6 +1297,7 @@ function formular() {
     };
     store.set("id", antwort.id);
     store.set("antwort", { ...antwort, gesendet: false });
+    sichereEntwurf();
 
     if (!CONFIG.endpoint) {
       status.textContent =
@@ -1352,6 +1369,25 @@ async function sende(antwort) {
 /* Start                                                               */
 /* ------------------------------------------------------------------ */
 
+function tastaturScroll() {
+  const mitmachen = $(".mitmachen");
+  window.addEventListener("keydown", (e) => {
+    if (root.dataset.ansicht !== "mitmachen" || !sheet.hidden || offenesOverlay) return;
+    if (e.target.closest("input, textarea, select, [contenteditable]")) return;
+    const schritt =
+      e.key === "ArrowDown" ? 90
+      : e.key === "ArrowUp" ? -90
+      : e.key === "PageDown" || (e.key === " " && !e.shiftKey) ? mitmachen.clientHeight * 0.8
+      : e.key === "PageUp" || (e.key === " " && e.shiftKey) ? -mitmachen.clientHeight * 0.8
+      : 0;
+    if (!schritt) return;
+    if (schritt < 0 && mitmachen.scrollTop <= 0) return; // Oben angekommen: zurück zu Australien scrollen lassen.
+    if (schritt > 0 && mitmachen.scrollTop + mitmachen.clientHeight >= mitmachen.scrollHeight - 1) return;
+    e.preventDefault();
+    mitmachen.scrollBy({ top: schritt, behavior: reduceMotion.matches ? "auto" : "smooth" });
+  });
+}
+
 function klicks() {
   document.addEventListener("click", (e) => {
     const internerLink = e.target.closest('a[href^="#"]');
@@ -1389,4 +1425,5 @@ beobachteAbschnitte();
 sheetGesten();
 overlays();
 formular();
+tastaturScroll();
 klicks();
