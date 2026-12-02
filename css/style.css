@@ -1199,14 +1199,14 @@ a {
   fill: currentColor;
 }
 
-/* ---------- Kalender mit Wochen-Kapseln & klaren KW-Schaltern ---------- */
+/* ---------- Kalender: 1-Klick-Start + Direktes Antippen & Zeitspannen ---------- */
 
 .kalender-blatt {
   border-radius: 16px;
   background: var(--blatt);
   border: 1px solid rgba(13, 38, 48, 0.13);
   box-shadow: 0 10px 30px rgba(13, 38, 48, 0.07);
-  overflow: hidden;
+  overflow: clip;
   padding: 0 12px 18px;
 }
 @media (min-width: 560px) {
@@ -1215,196 +1215,177 @@ a {
   }
 }
 
-.kal-werkzeuge {
+.kal-start,
+.kal-basis {
   margin: 0 -12px 20px;
-  padding: 16px 12px 14px;
+  padding: 16px 12px 15px;
   background: linear-gradient(180deg, #edf6f7 0%, #f5f9fa 100%);
   border-bottom: 1px solid rgba(13, 38, 48, 0.09);
 }
 @media (min-width: 560px) {
-  .kal-werkzeuge {
+  .kal-start,
+  .kal-basis {
     margin: 0 -22px 22px;
-    padding: 18px 22px 15px;
+    padding: 18px 22px 16px;
   }
 }
+.kal-start[hidden],
+.kal-basis[hidden] {
+  display: none;
+}
 
-.kal-pinsel {
+.kal-start__frage {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ozean-dunkel);
+}
+.kal-start__grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 7px;
+  gap: 8px;
 }
-@media (min-width: 580px) {
-  .kal-pinsel {
+@media (min-width: 640px) {
+  .kal-start__grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
-.pinsel {
-  min-height: 44px;
-  padding: 6px 10px;
+.start-karte {
+  min-height: 74px;
+  padding: 10px 12px;
   border-radius: 12px;
-  border: 1.5px solid rgba(13, 38, 48, 0.12);
-  background: rgba(255, 255, 255, 0.78);
-  color: #364d56;
+  border: 1px solid rgba(13, 38, 48, 0.13);
+  background: #ffffff;
+  color: var(--ozean-dunkel);
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   justify-content: center;
-  gap: 7px;
-  font-size: 0.85rem;
-  font-weight: 650;
-  line-height: 1.15;
-  text-align: center;
+  gap: 2px;
+  text-align: left;
   cursor: pointer;
   touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 130ms var(--ease-out), border-color 130ms var(--ease-out), color 130ms var(--ease-out), box-shadow 130ms var(--ease-out), transform 100ms var(--ease-out);
+  transition: border-color 140ms var(--ease-out), box-shadow 140ms var(--ease-out), transform 110ms var(--ease-out);
 }
-@media (hover: hover) and (pointer: fine) {
-  .pinsel:not(.ist-aktiv):hover {
-    background: #ffffff;
-    border-color: rgba(13, 38, 48, 0.28);
-  }
-}
-.pinsel:active {
+.start-karte:active {
   transform: scale(0.97);
 }
-.pinsel__punkt {
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
+@media (hover: hover) and (pointer: fine) {
+  .start-karte:hover {
+    border-color: var(--ozean);
+    box-shadow: 0 6px 16px rgba(13, 110, 122, 0.12);
+    transform: translateY(-1px);
+  }
+}
+.start-karte__icon {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+  border-radius: 7px;
   display: grid;
   place-items: center;
-  flex: none;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 800;
 }
-.pinsel__punkt svg {
-  width: 12px;
-  height: 12px;
+.start-karte__icon svg {
+  width: 14px;
+  height: 14px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.4;
+  stroke-width: 2.3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.pinsel--gut .pinsel__punkt {
+.start-karte__icon--ja {
   background: #127d48;
   color: #fff;
 }
-.pinsel--ok .pinsel__punkt {
-  background: #ffcf54;
-  color: #4f3200;
+.start-karte__icon--monat {
+  background: var(--ozean-hell);
+  color: #0b5863;
 }
-.pinsel--nein .pinsel__punkt {
-  background: #d94141;
-  color: #fff;
+.start-karte__icon--selbst {
+  background: #edf2f4;
+  color: #364d56;
 }
-.pinsel--offen .pinsel__punkt {
-  background: #dae3e7;
-  color: #485e67;
+.start-karte__titel {
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.2;
 }
-.pinsel--gut.ist-aktiv {
-  background: #e1f8ec;
-  border-color: #127d48;
-  color: #0b4a2b;
-  box-shadow: 0 3px 10px rgba(18, 125, 72, 0.16);
-}
-.pinsel--ok.ist-aktiv {
-  background: #fff2c9;
-  border-color: #cf8700;
-  color: #543500;
-  box-shadow: 0 3px 10px rgba(207, 135, 0, 0.16);
-}
-.pinsel--nein.ist-aktiv {
-  background: #ffe3e3;
-  border-color: #d94141;
-  color: #6e1717;
-  box-shadow: 0 3px 10px rgba(217, 65, 65, 0.15);
-}
-.pinsel--offen.ist-aktiv {
-  background: #ffffff;
-  border-color: #4f6770;
-  color: var(--ozean-dunkel);
-  box-shadow: 0 3px 10px rgba(13, 38, 48, 0.1);
+.start-karte__sub {
+  font-size: 0.77rem;
+  color: var(--text-gedaempft);
+  line-height: 1.25;
 }
 
-.kal-schnell {
+.kal-basis {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(13, 38, 48, 0.08);
+  justify-content: space-between;
+  gap: 10px 14px;
 }
-.kal-schnell__label {
-  font-size: 0.8rem;
+.kal-basis__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kal-basis__label {
+  font-size: 0.92rem;
   font-weight: 700;
-  color: var(--text-gedaempft);
-  margin-right: 2px;
+  color: var(--ozean-dunkel);
 }
-.schnell-btn {
-  min-height: 40px;
-  padding: 0 13px;
+.kal-basis__tipp {
+  font-size: 0.82rem;
+  color: var(--text-gedaempft);
+}
+.kal-basis__aktionen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.basis-btn {
+  min-height: 36px;
+  padding: 0 12px;
   border-radius: 999px;
   border: 1px solid rgba(13, 38, 48, 0.16);
-  background: #fff;
+  background: #ffffff;
   color: var(--ozean-dunkel);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 650;
   cursor: pointer;
   touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
   transition: background-color 130ms var(--ease-out), border-color 130ms var(--ease-out), transform 100ms var(--ease-out);
 }
-.schnell-btn:active {
+.basis-btn:active {
   transform: scale(0.96);
 }
-.schnell-btn svg {
-  width: 13px;
-  height: 13px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.schnell-btn--ja {
-  background: #127d48;
-  border-color: #127d48;
-  color: #fff;
-}
 @media (hover: hover) and (pointer: fine) {
-  .schnell-btn:hover {
+  .basis-btn:hover {
     background: #e7eff1;
   }
-  .schnell-btn--ja:hover {
-    background: #0e663a;
-    border-color: #0e663a;
-  }
 }
-.schnell-btn--reset {
-  color: var(--text-gedaempft);
+.basis-btn--reset {
   background: transparent;
   border-style: dashed;
-}
-@media (min-width: 620px) {
-  .schnell-btn--reset {
-    margin-left: auto;
-  }
+  color: var(--text-gedaempft);
 }
 
 .kalender {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 24px;
+  gap: 26px;
+  transition: opacity 180ms var(--ease-out);
+}
+.kalender-blatt.ist-unberuehrt .kalender {
+  opacity: 0.9;
 }
 @media (min-width: 780px) {
   .kalender {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 24px;
+    gap: 28px;
     align-items: start;
   }
 }
@@ -1418,22 +1399,12 @@ a {
   gap: 8px;
   margin-bottom: 10px;
 }
-.monat__titel-wrap {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-}
 .monat__titel {
   margin: 0;
   font-stretch: 84%;
   font-weight: 800;
   font-size: 1.24rem;
   color: var(--ozean-dunkel);
-}
-.monat__sub {
-  font-size: 0.75rem;
-  font-weight: 560;
-  color: #4b626c;
 }
 .monat__aktion {
   min-height: 36px;
@@ -1455,24 +1426,10 @@ a {
   }
 }
 
-.monat__spaltenkopf {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 5px;
-}
-.monat__kw-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--ozean);
-  padding-left: 6px;
-}
 .monat__wochentage {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 3px;
-  padding: 0 3px;
+  margin-bottom: 5px;
   text-align: center;
   font-size: 0.72rem;
   font-weight: 700;
@@ -1485,112 +1442,26 @@ a {
 
 .monat__wochen {
   display: grid;
-  gap: 6px;
-  touch-action: pan-y;
+  gap: 4px;
   user-select: none;
   -webkit-user-select: none;
 }
 
 .wochen-zeile {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 8px;
-  align-items: center;
-}
-
-.kw-schalter {
-  min-height: 40px;
-  height: 40px;
-  padding: 0 8px 0 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(13, 110, 122, 0.25);
-  background: #e5f2f5;
-  color: #0c5661;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 3px;
-  font-size: 0.74rem;
-  font-weight: 700;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  transition: background-color 130ms var(--ease-out), border-color 130ms var(--ease-out), color 130ms var(--ease-out), box-shadow 130ms var(--ease-out), transform 100ms var(--ease-out);
-}
-.kw-schalter svg {
-  width: 11px;
-  height: 11px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  flex: none;
-  transition: transform 130ms var(--ease-out);
-}
-.kw-schalter:active {
-  transform: scale(0.94);
-}
-.kw-schalter[data-wochenstatus="gut"] {
-  background: #d9f6e7;
-  border-color: #127d48;
-  color: #0b4a2b;
-}
-.kw-schalter[data-wochenstatus="ok"] {
-  background: #fff0c2;
-  border-color: #cf8700;
-  color: #5c3b00;
-}
-.kw-schalter[data-wochenstatus="nein"] {
-  background: #ffe1e1;
-  border-color: #d94141;
-  color: #7c1d1d;
-}
-
-.wochen-kapsel {
-  display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 3px;
-  padding: 2px;
-  border-radius: 11px;
-  background: transparent;
-  border: 1px solid transparent;
-  transition: border-color 130ms var(--ease-out), background-color 130ms var(--ease-out), box-shadow 130ms var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .wochen-zeile:has(.kw-schalter:hover, .kw-schalter:focus-visible) .kw-schalter:not([data-wochenstatus]) {
-    background: var(--ozean);
-    border-color: var(--ozean);
-    color: #fff;
-  }
-  .wochen-zeile:has(.kw-schalter:hover, .kw-schalter:focus-visible) .kw-schalter[data-wochenstatus] {
-    box-shadow: 0 0 0 2px rgba(13, 110, 122, 0.28);
-  }
-  .wochen-zeile:has(.kw-schalter:hover, .kw-schalter:focus-visible) .kw-schalter svg {
-    transform: translateX(2px);
-  }
-  .wochen-zeile:has(.kw-schalter:hover, .kw-schalter:focus-visible) .wochen-kapsel {
-    border-color: var(--ozean);
-    background: #e6f2f5;
-    box-shadow: 0 0 0 2px rgba(13, 110, 122, 0.14);
-  }
-  .tag:not([data-status]):hover {
-    background: #d3dfe5;
-    border-color: rgba(13, 38, 48, 0.24);
-  }
+  gap: 0;
 }
 
 .tag {
   position: relative;
-  min-height: 42px;
-  padding: 2px 1px;
-  border-radius: 8px;
-  border: 1px solid rgba(13, 38, 48, 0.11);
-  background: #e1e8ec;
-  color: #364d56;
+  min-height: 44px;
+  padding: 3px 2px;
+  margin: 2px;
+  border-radius: 9px;
+  border: 1px solid rgba(13, 38, 48, 0.13);
+  background: #ffffff;
+  color: #1d353e;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1598,22 +1469,31 @@ a {
   gap: 1px;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 110ms var(--ease-out), border-color 110ms var(--ease-out), color 110ms var(--ease-out), transform 90ms var(--ease-out);
 }
 .tag:active {
-  transform: scale(0.91);
+  transform: scale(0.93);
 }
-.tag--we:not([data-status]) {
-  background: #d7e0e5;
-  color: #2f454e;
+.tag--we:not([data-status]):not([data-wahl]) {
+  background: #faf6eb;
+  border-color: rgba(148, 86, 0, 0.16);
+  color: #5c400c;
 }
-.tag--rand:not([data-status]) {
-  background: #eaeff2;
-  color: #4a6069;
+.tag--rand:not([data-status]):not([data-wahl]) {
+  background: #fafbfc;
+  border-color: rgba(13, 38, 48, 0.08);
+  color: #5b717a;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tag:not([data-status]):not([data-wahl]):hover {
+    background: #edf6f7;
+    border-color: var(--ozean);
+  }
 }
 .tag__zahl {
-  font-size: 0.86rem;
+  font-size: 0.88rem;
   font-weight: 700;
   line-height: 1.05;
 }
@@ -1635,14 +1515,30 @@ a {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.tag[data-status] .tag__zeichen {
+.tag[data-status]:not([data-wahl]) .tag__zeichen:not(:empty) {
   display: block;
 }
+
+/* Verbundene Status-Balken pro Wochenzeile */
+.tag[data-span="start"],
+.tag[data-span="mitte"] {
+  margin-right: 0;
+  border-right-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.tag[data-span="ende"],
+.tag[data-span="mitte"] {
+  margin-left: 0;
+  border-left-width: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
 .tag[data-status="gut"] {
   background: #127d48;
   border-color: #0e663a;
   color: #ffffff;
-  box-shadow: 0 2px 5px rgba(18, 125, 72, 0.22);
 }
 .tag[data-status="gut"] .tag__zeichen {
   color: #ffffff;
@@ -1656,49 +1552,218 @@ a {
   color: #7d4e00;
 }
 .tag[data-status="nein"] {
-  background: #ffdadb;
+  background-color: #ffe3e3;
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 5px,
+    rgba(217, 65, 65, 0.08) 5px 10px
+  );
   border-color: #d94141;
   color: #8f1d1d;
 }
-.tag[data-status="nein"] .tag__zahl {
-  opacity: 0.9;
-}
 .tag[data-status="nein"] .tag__zeichen {
   color: #b42323;
+}
+
+/* Aktive Zeitraum-Auswahl (überschreibt zugrundeliegende Statusfarbe eindeutig) */
+.tag[data-wahl="start"],
+.tag[data-wahl="mitte"] {
+  margin-right: 0;
+  border-right-width: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+.tag[data-wahl="ende"],
+.tag[data-wahl="mitte"] {
+  margin-left: 0;
+  border-left-width: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.tag[data-wahl="einzel"],
+.tag[data-wahl="start"],
+.tag[data-wahl="ende"] {
+  background: #0d2630;
+  background-image: none;
+  border-style: solid;
+  border-color: #0d2630;
+  color: #ffffff;
+  z-index: 2;
+}
+.tag[data-wahl="mitte"] {
+  background: #cde4e8;
+  background-image: none;
+  border-style: solid;
+  border-color: #0d2630;
+  color: #0d2630;
+}
+
+/* Schwebendes Status-Dock in Daumenzone */
+.kal-dock {
+  position: sticky;
+  bottom: calc(var(--unten) + 10px);
+  z-index: 6;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+  border: 1px solid rgba(13, 38, 48, 0.16);
+  box-shadow: 0 14px 34px rgba(13, 38, 48, 0.18);
+  animation: dockEin 180ms var(--ease-out);
+}
+.kal-dock[hidden] {
+  display: none;
+}
+@keyframes dockEin {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.kal-dock__kopf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.kal-dock__spanne {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--ozean-dunkel);
+  font-variant-numeric: tabular-nums;
+}
+.kal-dock__meta-aktionen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kal-dock__woche {
+  min-height: 32px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(13, 110, 122, 0.28);
+  background: var(--ozean-hell);
+  color: #0b5863;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.kal-dock__woche[hidden] {
+  display: none;
+}
+.kal-dock__zu {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 999px;
+  background: #edf2f4;
+  color: var(--ozean-dunkel);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.kal-dock__zu::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+.kal-dock__zu svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.3;
+  stroke-linecap: round;
+}
+.kal-dock__aktionen {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+@media (min-width: 620px) {
+  .kal-dock__aktionen {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.dock-btn {
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(13, 38, 48, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 100ms var(--ease-out), filter 120ms var(--ease-out);
+}
+.dock-btn:active {
+  transform: scale(0.96);
+}
+.dock-btn svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.dock-btn--gut {
+  background: #127d48;
+  border-color: #0e663a;
+  color: #ffffff;
+}
+.dock-btn--ok {
+  background: #fff2c9;
+  border-color: #cf8700;
+  color: #543500;
+}
+.dock-btn--nein {
+  background: #ffe3e3;
+  border-color: #d94141;
+  color: #7c1d1d;
+}
+.dock-btn--offen {
+  background: #f3f6f7;
+  border-color: rgba(13, 38, 48, 0.2);
+  color: #2e454e;
 }
 
 @media (max-width: 479px) {
   .kalender-blatt {
     padding: 0 8px 16px;
   }
-  .kal-werkzeuge {
+  .kal-start,
+  .kal-basis {
     margin: 0 -8px 16px;
     padding: 14px 10px 12px;
   }
-  .monat__spaltenkopf,
-  .wochen-zeile {
-    grid-template-columns: 54px minmax(0, 1fr);
-    gap: 5px;
-  }
-  .kw-schalter {
-    min-height: 38px;
-    height: 38px;
-    padding: 0 5px 0 7px;
-    font-size: 0.67rem;
-  }
-  .kw-schalter svg {
-    width: 9px;
-    height: 9px;
-  }
-  .wochen-kapsel {
-    padding: 1px;
-    gap: 2px;
+  .tag {
+    min-height: 44px;
+    margin: 1.5px;
   }
   .tag__zahl {
-    font-size: 0.8rem;
+    font-size: 0.84rem;
   }
   .tag--rand .tag__zahl {
-    font-size: 0.65rem;
+    font-size: 0.68rem;
+  }
+  .kal-dock {
+    padding: 10px 11px;
   }
 }
 
@@ -2477,13 +2542,18 @@ a {
   .toast,
   .btn,
   .tag,
-  .kw-schalter {
+  .start-karte,
+  .dock-btn {
     transition-property: opacity, background-color, border-color, color;
     transition-duration: 140ms;
+  }
+  .kal-dock {
+    animation: none;
   }
   .intro__list li.an a,
   .ziel-kachel:hover,
   .ziel-kachel:hover .ziel-kachel__bild,
+  .start-karte:hover,
   .menu__item:hover,
   .menu__item:hover .menu__bild img,
   .overlay {
@@ -2499,6 +2569,7 @@ a {
   .overlay,
   .menu__panel,
   .menu__herz,
+  .kal-dock,
   .ziel-kachel__check,
   .ziel-kachel__top {
     -webkit-backdrop-filter: none;
@@ -2506,6 +2577,9 @@ a {
   }
   .glass {
     background: rgba(16, 16, 16, 0.84);
+  }
+  .kal-dock {
+    background: #ffffff;
   }
   .menu__panel {
     background: #121214;

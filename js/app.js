@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261202174000";
-import { BILDER } from "./bilder.js?v=20261202174000";
-import { CONFIG } from "./config.js?v=20261202174000";
-import { animateSpring, project, rubberband } from "./spring.js?v=20261202174000";
+import { ZIELE, WOCHEN } from "./content.js?v=20261202180000";
+import { BILDER } from "./bilder.js?v=20261202180000";
+import { CONFIG } from "./config.js?v=20261202180000";
+import { animateSpring, project, rubberband } from "./spring.js?v=20261202180000";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -38,7 +38,6 @@ const STATUS_TEXT = {
 
 const WOCHENTAGE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const MONATSNAMEN = { 6: "Juni", 7: "Juli", 8: "August", 9: "Sept." };
-const PFEIL_RECHTS_SVG = `<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4.2 2.5 7.8 6l-3.6 3.5"/></svg>`;
 
 /* ------------------------------------------------------------------ */
 /* Kalenderdaten: 28. Juni bis 5. September 2027 (70 Tage, KW 26–35)   */
@@ -130,10 +129,18 @@ function ladeTage() {
 }
 
 let tageStatus = ladeTage();
-let aktiverPinsel = "gut"; // "gut" | "ok" | "nein" | "offen"
+let kalenderBasis = store.get("kalenderBasis", null);
+if (!kalenderBasis && Object.keys(tageStatus).length > 0) {
+  kalenderBasis = "selbst";
+}
+let auswahl = { start: null, ende: null };
 
 function speichereTage() {
   store.set("tage", tageStatus);
+}
+
+function speichereBasis() {
+  store.set("kalenderBasis", kalenderBasis);
 }
 
 /* ------------------------------------------------------------------ */
@@ -242,8 +249,7 @@ function baueMonatsWochen(monatNr) {
   }
 
   return [...wochenGruppen.entries()]
-    .map(([kw, zeile]) => {
-      const isos = zeile.map((t) => t.iso);
+    .map(([, zeile]) => {
       const tageHtml = zeile
         .map((zelle) => {
           const klassen = ["tag"];
@@ -256,13 +262,7 @@ function baueMonatsWochen(monatNr) {
         })
         .join("");
 
-      return `<div class="wochen-zeile">
-        <button class="kw-schalter" type="button" data-kw-zeile="${isos.join(",")}" title="Ganze Kalenderwoche ${kw} markieren" aria-label="Ganze Kalenderwoche ${kw} markieren">
-          <span>KW ${kw}</span>
-          ${PFEIL_RECHTS_SVG}
-        </button>
-        <div class="wochen-kapsel">${tageHtml}</div>
-      </div>`;
+      return `<div class="wochen-zeile">${tageHtml}</div>`;
     })
     .join("");
 }
@@ -288,25 +288,19 @@ function baueFormular() {
   }).join("");
 
   const monatsKonfig = [
-    { nr: 7, name: "Juli", titel: "Juli 2027", sub: "KW 26–30" },
-    { nr: 8, name: "August", titel: "August 2027", sub: "KW 31–35" },
+    { nr: 7, name: "Juli", titel: "Juli 2027" },
+    { nr: 8, name: "August", titel: "August 2027" },
   ];
 
   $(".kalender").innerHTML = monatsKonfig
     .map(
       (m) => `<div class="monat">
         <div class="monat__kopf">
-          <div class="monat__titel-wrap">
-            <p class="monat__titel">${m.titel}</p>
-            <span class="monat__sub">${m.sub}</span>
-          </div>
-          <button class="monat__aktion" type="button" data-monat-setzen="${m.nr}">Ganzer ${m.name}</button>
+          <p class="monat__titel">${m.titel}</p>
+          <button class="monat__aktion" type="button" data-monat-waehlen="${m.nr}">Ganzen ${m.name} wählen</button>
         </div>
-        <div class="monat__spaltenkopf" aria-hidden="true">
-          <span class="monat__kw-label">Woche</span>
-          <div class="monat__wochentage">
-            ${WOCHENTAGE.map((w) => `<span>${w}</span>`).join("")}
-          </div>
+        <div class="monat__wochentage" aria-hidden="true">
+          ${WOCHENTAGE.map((w) => `<span>${w}</span>`).join("")}
         </div>
         <div class="monat__wochen">${baueMonatsWochen(m.nr)}</div>
       </div>`,
@@ -483,79 +477,141 @@ function toast(text) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Tages-Kalender: 4 Zustände, KW-Wochen-Buttons, Schnellwahl, Ziehen  */
+/* Tages-Kalender: 1-Klick-Start + direktes Antippen & Zeitspannen     */
 /* ------------------------------------------------------------------ */
 
-function pinselZuStatus(pinsel) {
-  return pinsel === "offen" ? null : pinsel;
+const BASIS_TEXT = {
+  "alles-ja": "Basis: Meistens frei (Juli & August)",
+  "juli-ja": "Basis: Eher im Juli",
+  "august-ja": "Basis: Eher im August",
+  selbst: "Basis: Eigene Auswahl",
+};
+
+function auswahlTage() {
+  if (!auswahl.start) return [];
+  const a = auswahl.start;
+  const b = auswahl.ende || auswahl.start;
+  const [von, bis] = a <= b ? [a, b] : [b, a];
+  return ALLE_TAGE.filter((t) => t.iso >= von && t.iso <= bis).map((t) => t.iso);
 }
 
-function aktualisiereTagKnopf(btn) {
-  const iso = btn.dataset.tag;
-  const info = TAG_MAP.get(iso);
-  const status = tageStatus[iso] || "";
-  if (status) {
-    btn.dataset.status = status;
-    $(".tag__zeichen", btn).innerHTML = STATUS_ICON[status];
-    btn.setAttribute("aria-label", `${WOCHENTAGE[info.wt]}, ${info.kurz}: ${STATUS_TEXT[status]}`);
-  } else {
-    delete btn.dataset.status;
-    $(".tag__zeichen", btn).innerHTML = "";
-    btn.setAttribute("aria-label", `${WOCHENTAGE[info.wt]}, ${info.kurz}: Weiß ich noch nicht`);
+function aktualisiereKalenderAnsicht() {
+  const startWrap = $("#kal-start");
+  const basisWrap = $("#kal-basis");
+  const basisText = $("#kal-basis-text");
+  const blatt = $(".kalender-blatt");
+
+  const hatBasis = Boolean(kalenderBasis);
+  if (startWrap) startWrap.hidden = hatBasis;
+  if (basisWrap) basisWrap.hidden = !hatBasis;
+  if (basisText && kalenderBasis) {
+    basisText.textContent = BASIS_TEXT[kalenderBasis] || BASIS_TEXT.selbst;
   }
-}
+  blatt?.classList.toggle("ist-unberuehrt", !hatBasis && Object.keys(tageStatus).length === 0);
 
-function aktualisiereWochenSchalter() {
-  $$(".kw-schalter[data-kw-zeile]").forEach((btn) => {
-    const isos = btn.dataset.kwZeile.split(",").filter(Boolean);
-    const erster = tageStatus[isos[0]] || null;
-    const einheitlich = erster && isos.every((iso) => (tageStatus[iso] || null) === erster);
-    if (einheitlich) btn.dataset.wochenstatus = erster;
-    else delete btn.dataset.wochenstatus;
+  const gewaehlte = auswahlTage();
+  const gewaehltSet = new Set(gewaehlte);
+
+  $$(".wochen-zeile").forEach((zeile) => {
+    const btns = $$(".tag[data-tag]", zeile);
+    btns.forEach((btn, idx) => {
+      const iso = btn.dataset.tag;
+      const info = TAG_MAP.get(iso);
+      const status = tageStatus[iso] || "";
+      const prevIso = btns[idx - 1]?.dataset.tag;
+      const nextIso = btns[idx + 1]?.dataset.tag;
+      const prevStatus = prevIso ? tageStatus[prevIso] || "" : "";
+      const nextStatus = nextIso ? tageStatus[nextIso] || "" : "";
+
+      if (status) {
+        btn.dataset.status = status;
+        const gleichPrev = prevStatus === status;
+        const gleichNext = nextStatus === status;
+        btn.dataset.span = gleichPrev && gleichNext ? "mitte" : gleichPrev ? "ende" : gleichNext ? "start" : "einzel";
+        $(".tag__zeichen", btn).innerHTML = !gleichPrev ? STATUS_ICON[status] : "";
+        btn.setAttribute("aria-label", `${WOCHENTAGE[info.wt]}, ${info.kurz}: ${STATUS_TEXT[status]}`);
+      } else {
+        delete btn.dataset.status;
+        delete btn.dataset.span;
+        $(".tag__zeichen", btn).innerHTML = "";
+        btn.setAttribute("aria-label", `${WOCHENTAGE[info.wt]}, ${info.kurz}: Weiß ich noch nicht`);
+      }
+
+      if (gewaehltSet.has(iso)) {
+        const selPrev = prevIso && gewaehltSet.has(prevIso);
+        const selNext = nextIso && gewaehltSet.has(nextIso);
+        btn.dataset.wahl = selPrev && selNext ? "mitte" : selPrev ? "ende" : selNext ? "start" : "einzel";
+      } else {
+        delete btn.dataset.wahl;
+      }
+    });
   });
-}
 
-function zeigeAlleTage() {
-  $$(".tag[data-tag]").forEach(aktualisiereTagKnopf);
-  aktualisiereWochenSchalter();
+  const dock = $("#kal-dock");
+  const dockSpanne = $("#kal-dock-spanne");
+  const dockWoche = $("[data-dock-woche]");
+  if (dock && dockSpanne) {
+    if (gewaehlte.length === 0) {
+      dock.hidden = true;
+    } else {
+      const erster = TAG_MAP.get(gewaehlte[0]);
+      const letzter = TAG_MAP.get(gewaehlte[gewaehlte.length - 1]);
+      dockSpanne.textContent =
+        gewaehlte.length === 1
+          ? `${WOCHENTAGE[erster.wt]}, ${erster.kurz}`
+          : `${formatSpanne(erster, letzter)} · ${gewaehlte.length} Tage`;
+      if (dockWoche) {
+        const gleicheWoche = erster.kw === letzter.kw && gewaehlte.length < 7;
+        dockWoche.hidden = !gleicheWoche;
+      }
+      dock.hidden = false;
+    }
+  }
+
   aktualisiereKalenderFazit();
 }
 
-function setzePinsel(wert) {
-  aktiverPinsel = wert;
-  $$("[data-pinsel]").forEach((b) => {
-    const aktiv = b.dataset.pinsel === wert;
-    b.classList.toggle("ist-aktiv", aktiv);
-    b.setAttribute("aria-checked", aktiv);
-    b.tabIndex = aktiv ? 0 : -1;
-  });
+function waehleBasis(art) {
+  auswahl = { start: null, ende: null };
+  kalenderBasis = art;
+  speichereBasis();
+
+  if (art === "alles-ja") {
+    for (const t of ALLE_TAGE) {
+      if (!tageStatus[t.iso]) tageStatus[t.iso] = "gut";
+    }
+  } else if (art === "juli-ja" || art === "august-ja") {
+    const zielMonat = art === "juli-ja" ? 7 : 8;
+    for (const t of ALLE_TAGE) {
+      if (t.monat === zielMonat) {
+        if (!tageStatus[t.iso]) tageStatus[t.iso] = "gut";
+      } else if (tageStatus[t.iso] === "gut") {
+        delete tageStatus[t.iso];
+      }
+    }
+  }
+
+  speichereTage();
+  navigator.vibrate?.(10);
+  aktualisiereKalenderAnsicht();
 }
 
-function setzeTagStatus(iso, zielWert) {
-  if (!TAG_MAP.has(iso)) return false;
-  const vorher = tageStatus[iso] || null;
-  if (vorher === zielWert) return false;
-  if (zielWert) tageStatus[iso] = zielWert;
-  else delete tageStatus[iso];
-  const btn = $(`.tag[data-tag="${iso}"]`);
-  if (btn) aktualisiereTagKnopf(btn);
-  return true;
-}
-
-function zielWertFuerEinzelklick(iso) {
-  const wunsch = pinselZuStatus(aktiverPinsel);
-  if (wunsch === null) return null;
-  return (tageStatus[iso] || null) === wunsch ? null : wunsch;
-}
-
-function setzeGruppe(isos) {
-  const wunsch = pinselZuStatus(aktiverPinsel);
-  const alleGleich = isos.every((iso) => (tageStatus[iso] || null) === wunsch);
-  const ziel = alleGleich ? null : wunsch;
-  for (const iso of isos) setzeTagStatus(iso, ziel);
+function wendeStatusAufAuswahlAn(statusWert) {
+  const isos = auswahlTage();
+  if (!isos.length) return;
+  const wert = statusWert === "offen" ? null : statusWert;
+  for (const iso of isos) {
+    if (wert) tageStatus[iso] = wert;
+    else delete tageStatus[iso];
+  }
+  if (!kalenderBasis) {
+    kalenderBasis = "selbst";
+    speichereBasis();
+  }
+  auswahl = { start: null, ende: null };
   speichereTage();
   navigator.vibrate?.(8);
-  aktualisiereKalenderFazit();
+  aktualisiereKalenderAnsicht();
 }
 
 function berechneKalenderDaten() {
@@ -601,15 +657,14 @@ function formatSpanne(a, b) {
 }
 
 function aktualisiereKalenderFazit() {
-  aktualisiereWochenSchalter();
   const fazit = $("#kal-fazit");
   if (!fazit) return;
   const d = berechneKalenderDaten();
 
   if (d.markiert === 0) {
     fazit.innerHTML =
-      `<span class="kal-fazit__zaehler">Aktuell stehen alle Tage auf <strong>Weiß noch nicht</strong>.</span>` +
-      `<span class="kal-fazit__fenster">Tipp auf <strong>Alles auf „Ja“</strong> oder links auf <strong>KW ▸</strong> für ganze Wochen.</span>`;
+      `<span class="kal-fazit__zaehler">Noch nichts markiert.</span>` +
+      `<span class="kal-fazit__fenster">Oben grob wählen oder einfach einen Tag bzw. Zeitraum im Kalender antippen.</span>`;
     return;
   }
 
@@ -623,7 +678,7 @@ function aktualisiereKalenderFazit() {
   if (d.bestLaenge >= 5) {
     zusatz = `Längstes mögliches Fenster am Stück: <strong>${d.bestLaenge} Tage</strong> (${esc(formatSpanne(d.bestStart, d.bestEnde))})`;
   } else if (d.gut + d.ok === 0 && d.nein > 0) {
-    zusatz = `Übrige Tage stehen noch auf „Weiß noch nicht“ (tipp auf <strong>Alles auf „Ja“</strong>, falls der Rest frei ist)`;
+    zusatz = `Die übrigen Tage sind noch offen – tipp oben auf <strong>Basis ändern</strong>, falls der Rest frei ist.`;
   }
 
   fazit.innerHTML =
@@ -631,78 +686,69 @@ function aktualisiereKalenderFazit() {
     (zusatz ? `<span class="kal-fazit__fenster">${zusatz}</span>` : "");
 }
 
-function schnellAuswahl(art) {
-  if (art === "alles-offen") {
-    tageStatus = {};
-    speichereTage();
-    setzePinsel("gut");
-    zeigeAlleTage();
-    return;
-  }
-
-  const zielTage =
-    art === "juli-ja"
-      ? ALLE_TAGE.filter((t) => t.monat === 7)
-      : art === "august-ja"
-        ? ALLE_TAGE.filter((t) => t.monat === 8)
-        : ALLE_TAGE;
-
-  // Wenn noch graue („Weiß noch nicht“) Tage da sind, füllt „Auf Ja“ genau diese auf,
-  // damit bereits eingetragene rote/gelbe Ausnahmen erhalten bleiben. Sind schon alle ausgefüllt, setzt es alle auf Ja.
-  const hatGraue = zielTage.some((t) => !tageStatus[t.iso]);
-  for (const t of zielTage) {
-    if (!hatGraue || !tageStatus[t.iso]) {
-      tageStatus[t.iso] = "gut";
-    }
-  }
-
-  speichereTage();
-  // Direkt auf „Geht nicht“ umschalten, damit man mit einem Klick Ausnahmen überschreiben kann.
-  setzePinsel("nein");
-  navigator.vibrate?.(10);
-  zeigeAlleTage();
-}
-
 function richteKalenderEin() {
   const kal = $(".kalender");
-  const pinselBtns = $$("[data-pinsel]");
 
-  pinselBtns.forEach((btn) => {
-    btn.addEventListener("click", () => setzePinsel(btn.dataset.pinsel));
+  $$("[data-start]").forEach((btn) => {
+    btn.addEventListener("click", () => waehleBasis(btn.dataset.start));
   });
 
-  $(".kal-pinsel")?.addEventListener("keydown", (e) => {
-    const idx = pinselBtns.indexOf(e.target.closest("[data-pinsel]"));
-    if (idx < 0) return;
-    let delta = 0;
-    if (e.key === "ArrowRight" || e.key === "ArrowDown") delta = 1;
-    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") delta = -1;
-    if (!delta) return;
-    e.preventDefault();
-    const neu = (idx + delta + pinselBtns.length) % pinselBtns.length;
-    setzePinsel(pinselBtns[neu].dataset.pinsel);
-    pinselBtns[neu].focus();
+  $("[data-basis-aendern]")?.addEventListener("click", () => {
+    auswahl = { start: null, ende: null };
+    kalenderBasis = null;
+    speichereBasis();
+    aktualisiereKalenderAnsicht();
   });
 
-  $$("[data-schnell]").forEach((btn) => {
-    btn.addEventListener("click", () => schnellAuswahl(btn.dataset.schnell));
+  $("[data-kalender-reset]")?.addEventListener("click", () => {
+    auswahl = { start: null, ende: null };
+    tageStatus = {};
+    kalenderBasis = null;
+    speichereTage();
+    speichereBasis();
+    aktualisiereKalenderAnsicht();
+  });
+
+  $$("[data-dock-status]").forEach((btn) => {
+    btn.addEventListener("click", () => wendeStatusAufAuswahlAn(btn.dataset.dockStatus));
+  });
+
+  $("[data-dock-woche]")?.addEventListener("click", () => {
+    if (!auswahl.start) return;
+    const info = TAG_MAP.get(auswahl.start);
+    const wocheTage = ALLE_TAGE.filter((t) => t.kw === info.kw);
+    if (!wocheTage.length) return;
+    auswahl = { start: wocheTage[0].iso, ende: wocheTage[wocheTage.length - 1].iso };
+    aktualisiereKalenderAnsicht();
+  });
+
+  $("[data-dock-zu]")?.addEventListener("click", () => {
+    auswahl = { start: null, ende: null };
+    aktualisiereKalenderAnsicht();
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && auswahl.start && sheet.hidden && !offenesOverlay) {
+      auswahl = { start: null, ende: null };
+      aktualisiereKalenderAnsicht();
+    }
   });
 
   let schluckeNaechstenKlick = false;
 
   kal.addEventListener("click", (e) => {
-    const kwBtn = e.target.closest("[data-kw-zeile]");
-    if (kwBtn) {
-      const isos = kwBtn.dataset.kwZeile.split(",").filter(Boolean);
-      setzeGruppe(isos);
-      return;
-    }
-
-    const monatBtn = e.target.closest("[data-monat-setzen]");
+    const monatBtn = e.target.closest("[data-monat-waehlen]");
     if (monatBtn) {
-      const nr = Number(monatBtn.dataset.monatSetzen);
-      const isos = ALLE_TAGE.filter((t) => t.monat === nr).map((t) => t.iso);
-      setzeGruppe(isos);
+      const nr = Number(monatBtn.dataset.monatWaehlen);
+      const monatsTage = ALLE_TAGE.filter((t) => t.monat === nr);
+      if (monatsTage.length) {
+        if (!kalenderBasis) {
+          kalenderBasis = "selbst";
+          speichereBasis();
+        }
+        auswahl = { start: monatsTage[0].iso, ende: monatsTage[monatsTage.length - 1].iso };
+        aktualisiereKalenderAnsicht();
+      }
       return;
     }
 
@@ -712,26 +758,36 @@ function richteKalenderEin() {
       schluckeNaechstenKlick = false;
       return;
     }
+
+    if (!kalenderBasis) {
+      kalenderBasis = "selbst";
+      speichereBasis();
+    }
+
     const iso = btn.dataset.tag;
-    setzeTagStatus(iso, zielWertFuerEinzelklick(iso));
-    speichereTage();
-    aktualisiereKalenderFazit();
+    if (!auswahl.start || auswahl.ende) {
+      auswahl = { start: iso, ende: null };
+    } else if (auswahl.start === iso) {
+      auswahl = { start: null, ende: null };
+    } else {
+      auswahl = { start: auswahl.start, ende: iso };
+    }
+    navigator.vibrate?.(6);
+    aktualisiereKalenderAnsicht();
   });
 
-  // Maus: über mehrere Tage ziehen
+  // Desktop-Maus: Spanne über mehrere Tage ziehen
   let mausZug = null;
   kal.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "mouse" || e.button !== 0) return;
     const btn = e.target.closest(".tag[data-tag]");
     if (!btn) return;
-    const iso = btn.dataset.tag;
     mausZug = {
       startX: e.clientX,
       startY: e.clientY,
-      startIso: iso,
-      zielWert: zielWertFuerEinzelklick(iso),
+      startIso: btn.dataset.tag,
       aktiv: false,
-      letzterIso: null,
+      letzterIso: btn.dataset.tag,
     };
   });
 
@@ -740,8 +796,6 @@ function richteKalenderEin() {
     if (mausZug.aktiv) {
       schluckeNaechstenKlick = true;
       setTimeout(() => (schluckeNaechstenKlick = false), 80);
-      speichereTage();
-      aktualisiereKalenderFazit();
     }
     mausZug = null;
   };
@@ -755,13 +809,18 @@ function richteKalenderEin() {
     if (!mausZug.aktiv) {
       if (Math.hypot(e.clientX - mausZug.startX, e.clientY - mausZug.startY) < 5) return;
       mausZug.aktiv = true;
-      setzeTagStatus(mausZug.startIso, mausZug.zielWert);
-      mausZug.letzterIso = mausZug.startIso;
+      if (!kalenderBasis) {
+        kalenderBasis = "selbst";
+        speichereBasis();
+      }
+      auswahl = { start: mausZug.startIso, ende: mausZug.startIso };
+      aktualisiereKalenderAnsicht();
     }
     const ziel = document.elementFromPoint(e.clientX, e.clientY)?.closest(".tag[data-tag]");
     if (ziel && ziel.dataset.tag !== mausZug.letzterIso) {
       mausZug.letzterIso = ziel.dataset.tag;
-      setzeTagStatus(ziel.dataset.tag, mausZug.zielWert);
+      auswahl = { start: mausZug.startIso, ende: ziel.dataset.tag };
+      aktualisiereKalenderAnsicht();
     }
   });
 
@@ -771,87 +830,7 @@ function richteKalenderEin() {
   window.addEventListener("pointercancel", beendeMausZug);
   window.addEventListener("blur", beendeMausZug);
 
-  // Touch: vertikales Wischen scrollt ganz normal, seitliches Ziehen (oder kurzes Halten) malt Tage an
-  let touchZug = null;
-  kal.addEventListener(
-    "touchstart",
-    (e) => {
-      if (e.touches.length !== 1) return;
-      const t = e.touches[0];
-      const btn = e.target.closest(".tag[data-tag]");
-      if (!btn) return;
-      const iso = btn.dataset.tag;
-      const zielWert = zielWertFuerEinzelklick(iso);
-      const halteTimer = setTimeout(() => {
-        if (!touchZug || touchZug.modus) return;
-        touchZug.modus = "mal";
-        touchZug.letzterIso = iso;
-        setzeTagStatus(iso, zielWert);
-        navigator.vibrate?.(8);
-      }, 210);
-      touchZug = {
-        startX: t.clientX,
-        startY: t.clientY,
-        startIso: iso,
-        zielWert,
-        modus: null,
-        letzterIso: null,
-        halteTimer,
-      };
-    },
-    { passive: true },
-  );
-
-  kal.addEventListener(
-    "touchmove",
-    (e) => {
-      if (!touchZug || e.touches.length !== 1) return;
-      const t = e.touches[0];
-      const dx = t.clientX - touchZug.startX;
-      const dy = t.clientY - touchZug.startY;
-
-      if (!touchZug.modus) {
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-        clearTimeout(touchZug.halteTimer);
-        if (Math.abs(dx) >= Math.abs(dy)) {
-          touchZug.modus = "mal";
-          touchZug.letzterIso = touchZug.startIso;
-          setzeTagStatus(touchZug.startIso, touchZug.zielWert);
-          navigator.vibrate?.(6);
-        } else {
-          touchZug.modus = "scroll";
-          return;
-        }
-      }
-
-      if (touchZug.modus === "mal") {
-        e.preventDefault();
-        const el = document.elementFromPoint(t.clientX, t.clientY)?.closest(".tag[data-tag]");
-        if (el && el.dataset.tag !== touchZug.letzterIso) {
-          touchZug.letzterIso = el.dataset.tag;
-          if (setzeTagStatus(el.dataset.tag, touchZug.zielWert)) {
-            navigator.vibrate?.(4);
-          }
-        }
-      }
-    },
-    { passive: false },
-  );
-
-  const touchEnde = () => {
-    if (!touchZug) return;
-    clearTimeout(touchZug.halteTimer);
-    if (touchZug.modus === "mal") {
-      unterdrueckeKlickBis = performance.now() + 320;
-      speichereTage();
-      aktualisiereKalenderFazit();
-    }
-    touchZug = null;
-  };
-  kal.addEventListener("touchend", touchEnde);
-  kal.addEventListener("touchcancel", touchEnde);
-
-  zeigeAlleTage();
+  aktualisiereKalenderAnsicht();
 }
 
 /* ------------------------------------------------------------------ */

@@ -20,8 +20,8 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20261202174000">
-  <script type="module" src="js/app.js?v=20261202174000"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261202180000">
+  <script type="module" src="js/app.js?v=20261202180000"></script>
 </head>
 <body>
   <a class="skip" href="#mitmachen">Direkt zum Eintragen</a>
@@ -85,50 +85,81 @@
             <div class="feld__kopf">
               <legend class="feld__titel">Wann passt es dir im Sommer?</legend>
             </div>
-            <p class="feld__hilfe">Grau heißt <strong>„Weiß ich noch nicht“</strong>. Wähl einen Stift und tipp links auf <strong>KW ▸</strong> für eine ganze Woche – oder auf einzelne Tage, um Ausnahmen zu überschreiben.</p>
+            <p class="feld__hilfe">Wähl grob aus, wie dein Sommer aussieht – und tipp danach einfach auf Tage oder Zeiträume, um Ausnahmen einzutragen.</p>
 
             <div class="kalender-blatt">
-              <div class="kal-werkzeuge">
-                <div class="kal-pinsel" role="radiogroup" aria-label="Markierungs-Stift">
-                  <button class="pinsel pinsel--gut ist-aktiv" type="button" role="radio" aria-checked="true" tabindex="0" data-pinsel="gut">
-                    <span class="pinsel__punkt" aria-hidden="true">
+              <div class="kal-start" id="kal-start">
+                <p class="kal-start__frage">Wie sieht dein Sommer grob aus?</p>
+                <div class="kal-start__grid">
+                  <button class="start-karte" type="button" data-start="alles-ja">
+                    <span class="start-karte__icon start-karte__icon--ja" aria-hidden="true">
                       <svg viewBox="0 0 16 16"><path d="M3.2 8.4 6.5 11.6 12.8 4.8"/></svg>
                     </span>
-                    <span>Ja, passt</span>
+                    <span class="start-karte__titel">Meistens frei</span>
+                    <span class="start-karte__sub">Juli &amp; Aug. auf „Ja“</span>
                   </button>
-                  <button class="pinsel pinsel--ok" type="button" role="radio" aria-checked="false" tabindex="-1" data-pinsel="ok">
-                    <span class="pinsel__punkt" aria-hidden="true">
-                      <svg viewBox="0 0 16 16"><path d="M3 8c1.5-2 3.2-2 5 0s3.5 2 5 0"/></svg>
-                    </span>
-                    <span>Eher ungern</span>
+                  <button class="start-karte" type="button" data-start="juli-ja">
+                    <span class="start-karte__icon start-karte__icon--monat" aria-hidden="true">7</span>
+                    <span class="start-karte__titel">Eher im Juli</span>
+                    <span class="start-karte__sub">Juli auf „Ja“</span>
                   </button>
-                  <button class="pinsel pinsel--nein" type="button" role="radio" aria-checked="false" tabindex="-1" data-pinsel="nein">
-                    <span class="pinsel__punkt" aria-hidden="true">
-                      <svg viewBox="0 0 16 16"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>
-                    </span>
-                    <span>Geht nicht</span>
+                  <button class="start-karte" type="button" data-start="august-ja">
+                    <span class="start-karte__icon start-karte__icon--monat" aria-hidden="true">8</span>
+                    <span class="start-karte__titel">Eher im August</span>
+                    <span class="start-karte__sub">August auf „Ja“</span>
                   </button>
-                  <button class="pinsel pinsel--offen" type="button" role="radio" aria-checked="false" tabindex="-1" data-pinsel="offen">
-                    <span class="pinsel__punkt" aria-hidden="true">
-                      <svg viewBox="0 0 16 16"><path d="M5.7 5.8a2.3 2.3 0 0 1 4.5.7c0 1.4-2.2 1.8-2.2 3.3M8 12.7v.3"/></svg>
+                  <button class="start-karte" type="button" data-start="selbst">
+                    <span class="start-karte__icon start-karte__icon--selbst" aria-hidden="true">
+                      <svg viewBox="0 0 16 16"><path d="M2.5 5.5h11M2.5 10.5h7"/></svg>
                     </span>
-                    <span>Weiß noch nicht</span>
+                    <span class="start-karte__titel">Einzelne Tage</span>
+                    <span class="start-karte__sub">Selbst markieren</span>
                   </button>
                 </div>
+              </div>
 
-                <div class="kal-schnell" role="group" aria-label="Schnellwahl">
-                  <span class="kal-schnell__label">Schnellwahl:</span>
-                  <button class="schnell-btn schnell-btn--ja" type="button" data-schnell="alles-ja">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4 6.5 11.6 12.8 4.8"/></svg>
-                    <span>Alles auf „Ja“</span>
-                  </button>
-                  <button class="schnell-btn" type="button" data-schnell="juli-ja">Juli auf „Ja“</button>
-                  <button class="schnell-btn" type="button" data-schnell="august-ja">August auf „Ja“</button>
-                  <button class="schnell-btn schnell-btn--reset" type="button" data-schnell="alles-offen">Zurücksetzen</button>
+              <div class="kal-basis" id="kal-basis" hidden>
+                <div class="kal-basis__info">
+                  <span class="kal-basis__label" id="kal-basis-text"></span>
+                  <span class="kal-basis__tipp">Tipp auf einen Tag (oder zwei für einen Zeitraum), um etwas zu ändern.</span>
+                </div>
+                <div class="kal-basis__aktionen">
+                  <button class="basis-btn" type="button" data-basis-aendern>Basis ändern</button>
+                  <button class="basis-btn basis-btn--reset" type="button" data-kalender-reset>Zurücksetzen</button>
                 </div>
               </div>
 
               <div class="kalender"></div>
+
+              <div class="kal-dock" id="kal-dock" role="region" aria-label="Ausgewählten Zeitraum bewerten" hidden>
+                <div class="kal-dock__kopf">
+                  <span class="kal-dock__spanne" id="kal-dock-spanne"></span>
+                  <div class="kal-dock__meta-aktionen">
+                    <button class="kal-dock__woche" type="button" data-dock-woche hidden>+ Ganze Woche</button>
+                    <button class="kal-dock__zu" type="button" data-dock-zu aria-label="Auswahl aufheben">
+                      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="kal-dock__aktionen">
+                  <button class="dock-btn dock-btn--gut" type="button" data-dock-status="gut">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4 6.5 11.6 12.8 4.8"/></svg>
+                    <span>Ja, passt</span>
+                  </button>
+                  <button class="dock-btn dock-btn--ok" type="button" data-dock-status="ok">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8c1.5-2 3.2-2 5 0s3.5 2 5 0"/></svg>
+                    <span>Eher ungern</span>
+                  </button>
+                  <button class="dock-btn dock-btn--nein" type="button" data-dock-status="nein">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>
+                    <span>Geht nicht</span>
+                  </button>
+                  <button class="dock-btn dock-btn--offen" type="button" data-dock-status="offen">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.7 5.8a2.3 2.3 0 0 1 4.5.7c0 1.4-2.2 1.8-2.2 3.3M8 12.7v.3"/></svg>
+                    <span>Weiß noch nicht</span>
+                  </button>
+                </div>
+              </div>
 
               <div class="kal-fazit" id="kal-fazit" aria-live="polite"></div>
             </div>
