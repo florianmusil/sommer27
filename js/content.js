@@ -236,7 +236,7 @@ export const ZIELE = [
       { titel: "Anreise", text: "Nonstop mit Air China in rund 10 Stunden nach Peking, ca. 800–1.200 € hin und retour. China ist 6 Stunden voraus." },
       { titel: "Kosten", text: "Zwei Wochen inklusive Flug: sparsam ca. 1.700 €, normal ca. 2.450 € pro Person." },
       { titel: "Vor Ort", text: "Metro, Taxis per App und Hochgeschwindigkeitszüge von Kunming bis Shangri-La. Ein Auto brauchst du nicht." },
-      { titel: "Einreise", text: "Reisepass. Derzeit 30 Tage visumfrei, die Regel für 2027 wird gerade festgelegt. Sonst gibt es ein Visum über Wien." },
+      { titel: "Einreise", text: "Visumfrei bis zu 30 Tage (für Österreich bis Ende 2028 verlängert) – ein Reisepass reicht." },
       { titel: "Essen", text: "Pekingente, Nudeln, Hot Pot – und in Yunnan frische Bergpilze, im Sommer ist Hauptsaison." },
     ],
     beste: "Die zweite Augusthälfte.",
