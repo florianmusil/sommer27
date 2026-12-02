@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261202073000";
-import { BILDER } from "./bilder.js?v=20261202073000";
-import { CONFIG } from "./config.js?v=20261202073000";
-import { animateSpring, project, rubberband } from "./spring.js?v=20261202073000";
+import { ZIELE, WOCHEN } from "./content.js?v=20261202143000";
+import { BILDER } from "./bilder.js?v=20261202143000";
+import { CONFIG } from "./config.js?v=20261202143000";
+import { animateSpring, project, rubberband } from "./spring.js?v=20261202143000";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -101,6 +101,7 @@ const store = {
 const favoriten = new Set(store.get("favoriten", []).filter((s) => zielVon(s)));
 let topFavorit = store.get("topFavorit", null);
 if (topFavorit && !favoriten.has(topFavorit)) topFavorit = null;
+let toastGesehen = store.get("toast-gesehen", false);
 
 function ladeTage() {
   const roh = store.get("tage", null);
@@ -309,17 +310,20 @@ function baueFormular() {
 // Jeder Name füllt die Zeile: kurze Namen werden riesig, lange passen gerade hinein.
 function passeNamenAn() {
   const max = Math.min(innerHeight * 0.21, innerWidth > 900 ? 220 : 170);
-  for (const h of $$(".ziel__name")) {
+  const namen = $$(".ziel__name");
+  for (const h of namen) h.style.fontSize = "100px";
+  const groessen = namen.map((h) => {
     const span = h.firstElementChild;
     const containerBreite = h.parentElement?.clientWidth
       ? h.parentElement.clientWidth - parseFloat(getComputedStyle(h.parentElement).paddingLeft) * 2
       : innerWidth - 44;
-    h.style.fontSize = "100px";
     const breite = span.getBoundingClientRect().width;
-    if (!breite) continue;
-    const groesse = Math.max(48, Math.min(max, (100 * containerBreite) / breite));
-    h.style.fontSize = `${Math.floor(groesse)}px`;
-  }
+    if (!breite) return null;
+    return Math.max(48, Math.min(max, (100 * containerBreite) / breite));
+  });
+  namen.forEach((h, i) => {
+    if (groessen[i] !== null) h.style.fontSize = `${Math.floor(groessen[i])}px`;
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -375,10 +379,22 @@ function zeigeFavoriten() {
   zahl.hidden = favoriten.size === 0;
   zahl.textContent = favoriten.size;
 
+  const menuBtn = $(".menu-btn");
+  if (menuBtn) {
+    menuBtn.setAttribute(
+      "aria-label",
+      favoriten.size > 0 ? `Alle Ziele (${favoriten.size} gemerkt)` : "Alle Ziele",
+    );
+  }
+
   const pill = $(".eintragen-pill");
   if (pill) {
     pill.hidden = favoriten.size === 0;
     $(".eintragen-pill__zahl", pill).textContent = favoriten.size;
+    pill.setAttribute(
+      "aria-label",
+      favoriten.size === 1 ? "Eintragen (1 Ziel gemerkt)" : `Eintragen (${favoriten.size} Ziele gemerkt)`,
+    );
   }
 }
 
@@ -401,7 +417,8 @@ function toggleFavorit(slug, quelle) {
       quelle.classList.remove("pop");
       void quelle.offsetWidth;
       quelle.classList.add("pop");
-      if (!store.get("toast-gesehen", false)) {
+      if (!toastGesehen) {
+        toastGesehen = true;
         store.set("toast-gesehen", true);
         toast("Gemerkt. Rechts oben kommst du jederzeit direkt zum Eintragen.");
       }
@@ -480,6 +497,7 @@ function setzePinsel(wert) {
     const aktiv = b.dataset.pinsel === wert;
     b.classList.toggle("ist-aktiv", aktiv);
     b.setAttribute("aria-checked", aktiv);
+    b.tabIndex = aktiv ? 0 : -1;
   });
 }
 
@@ -560,7 +578,8 @@ function aktualisiereKalenderFazit() {
 
   if (d.markiert === 0) {
     fazit.innerHTML =
-      "Aktuell stehen alle Tage auf <strong>Weiß noch nicht</strong>. Klick auf <strong>Alles auf „Ja“</strong> oder links auf die blauen <strong>KW ▸</strong>-Schalter für ganze Wochen.";
+      `<span class="kal-fazit__zaehler">Aktuell stehen alle Tage auf <strong>Weiß noch nicht</strong>.</span>` +
+      `<span class="kal-fazit__fenster">Tipp auf <strong>Alles auf „Ja“</strong> oder links auf <strong>KW ▸</strong> für ganze Wochen.</span>`;
     return;
   }
 
@@ -572,11 +591,14 @@ function aktualisiereKalenderFazit() {
 
   let zusatz = "";
   if (d.bestLaenge >= 5) {
-    zusatz = ` · Längstes mögliches Fenster am Stück: <strong>${d.bestLaenge} Tage</strong> (${esc(formatSpanne(d.bestStart, d.bestEnde))})`;
+    zusatz = `Längstes mögliches Fenster am Stück: <strong>${d.bestLaenge} Tage</strong> (${esc(formatSpanne(d.bestStart, d.bestEnde))})`;
   } else if (d.gut + d.ok === 0 && d.nein > 0) {
-    zusatz = ` · Übrige Tage stehen noch auf „Weiß noch nicht“ (klick <strong>Alles auf „Ja“</strong>, falls der Rest frei ist)`;
+    zusatz = `Übrige Tage stehen noch auf „Weiß noch nicht“ (tipp auf <strong>Alles auf „Ja“</strong>, falls der Rest frei ist)`;
   }
-  fazit.innerHTML = teile.join(" · ") + zusatz;
+
+  fazit.innerHTML =
+    `<span class="kal-fazit__zaehler">${teile.join(" · ")}</span>` +
+    (zusatz ? `<span class="kal-fazit__fenster">${zusatz}</span>` : "");
 }
 
 function schnellAuswahl(art) {
@@ -613,16 +635,30 @@ function schnellAuswahl(art) {
 
 function richteKalenderEin() {
   const kal = $(".kalender");
+  const pinselBtns = $$("[data-pinsel]");
 
-  $$("[data-pinsel]").forEach((btn) => {
+  pinselBtns.forEach((btn) => {
     btn.addEventListener("click", () => setzePinsel(btn.dataset.pinsel));
+  });
+
+  $(".kal-pinsel")?.addEventListener("keydown", (e) => {
+    const idx = pinselBtns.indexOf(e.target.closest("[data-pinsel]"));
+    if (idx < 0) return;
+    let delta = 0;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") delta = 1;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") delta = -1;
+    if (!delta) return;
+    e.preventDefault();
+    const neu = (idx + delta + pinselBtns.length) % pinselBtns.length;
+    setzePinsel(pinselBtns[neu].dataset.pinsel);
+    pinselBtns[neu].focus();
   });
 
   $$("[data-schnell]").forEach((btn) => {
     btn.addEventListener("click", () => schnellAuswahl(btn.dataset.schnell));
   });
 
-  let unterdrueckeKlickBis = 0;
+  let schluckeNaechstenKlick = false;
 
   kal.addEventListener("click", (e) => {
     const kwBtn = e.target.closest("[data-kw-zeile]");
@@ -642,7 +678,10 @@ function richteKalenderEin() {
 
     const btn = e.target.closest(".tag[data-tag]");
     if (!btn) return;
-    if (performance.now() < unterdrueckeKlickBis) return;
+    if (schluckeNaechstenKlick) {
+      schluckeNaechstenKlick = false;
+      return;
+    }
     const iso = btn.dataset.tag;
     setzeTagStatus(iso, zielWertFuerEinzelklick(iso));
     speichereTage();
@@ -669,7 +708,8 @@ function richteKalenderEin() {
   const beendeMausZug = () => {
     if (!mausZug) return;
     if (mausZug.aktiv) {
-      unterdrueckeKlickBis = performance.now() + 260;
+      schluckeNaechstenKlick = true;
+      setTimeout(() => (schluckeNaechstenKlick = false), 80);
       speichereTage();
       aktualisiereKalenderFazit();
     }
@@ -808,11 +848,15 @@ function startIntro() {
 
   zeige(0);
   namen.forEach((li, k) => {
-    li.addEventListener("pointerenter", () => {
+    li.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse") return;
       zeige(k);
       clearInterval(timer);
     });
-    li.addEventListener("pointerleave", starten);
+    li.addEventListener("pointerleave", (e) => {
+      if (e.pointerType !== "mouse") return;
+      starten();
+    });
     li.querySelector("a").addEventListener("focus", () => zeige(k));
   });
   new IntersectionObserver(([e]) => {
@@ -870,6 +914,13 @@ let feder = null;
 let zug = null;
 let wegfahrGeschwindigkeit = 0;
 let nachDemSchliessen = null;
+let schliesst = false;
+
+function setzeHintergrundInert(an) {
+  const blockiert = Boolean(an || !sheet.hidden || offenesOverlay);
+  $("main")?.toggleAttribute("inert", blockiert);
+  $(".topbar")?.toggleAttribute("inert", blockiert);
+}
 
 function setzeY(y) {
   sheetY = y;
@@ -935,6 +986,8 @@ function oeffneSheet(slug, trigger) {
   const naechstes = ZIELE[i + 1];
   aktuellesSheet = slug;
   ausloeser = trigger || null;
+  nachDemSchliessen = null;
+  schliesst = false;
   const b = bilderVon(slug);
   sheet.style.setProperty("--tief", b.farben?.tief || "#111");
   sheet.style.setProperty("--hell", b.farben?.hell || "#ddd");
@@ -947,6 +1000,7 @@ function oeffneSheet(slug, trigger) {
   sheet.hidden = false;
   scrim.hidden = false;
   root.classList.add("sheet-offen");
+  setzeHintergrundInert();
   scroller.scrollTop = 0;
   hoehe = sheet.offsetHeight;
   history.pushState({ sheet: slug }, "");
@@ -962,7 +1016,8 @@ function oeffneSheet(slug, trigger) {
 }
 
 function schliesseSheet(velocity = 0, danach = null) {
-  if (sheet.hidden) return;
+  if (sheet.hidden || schliesst) return;
+  schliesst = true;
   wegfahrGeschwindigkeit = velocity;
   nachDemSchliessen = danach;
   if (history.state?.sheet) history.back();
@@ -970,11 +1025,14 @@ function schliesseSheet(velocity = 0, danach = null) {
 }
 
 function animiereZu() {
+  schliesst = true;
   feder?.stop();
   const fertig = () => {
+    schliesst = false;
     sheet.hidden = true;
     scrim.hidden = true;
     root.classList.remove("sheet-offen");
+    setzeHintergrundInert();
     const danach = nachDemSchliessen;
     nachDemSchliessen = null;
     aktuellesSheet = null;
@@ -1004,6 +1062,13 @@ window.addEventListener("popstate", () => {
 
 function zugStart(y, t) {
   feder?.stop();
+  if (schliesst) {
+    schliesst = false;
+    nachDemSchliessen = null;
+    if (aktuellesSheet && history.state?.sheet !== aktuellesSheet) {
+      history.pushState({ sheet: aktuellesSheet }, "");
+    }
+  }
   zug = { start: y, sheetStart: sheetY, proben: [{ y, t }] };
   sheet.classList.add("zieht");
 }
@@ -1020,11 +1085,17 @@ function zugEnde() {
   const erste = p[0];
   const letzte = p[p.length - 1];
   const dt = (letzte.t - erste.t) / 1000;
-  const v = dt > 0 ? (letzte.y - erste.y) / dt : 0;
+  const alter = performance.now() - letzte.t;
+  const v = alter <= 80 && dt > 0 ? (letzte.y - erste.y) / dt : 0;
   zug = null;
   sheet.classList.remove("zieht");
-  if (sheetY + project(v) > hoehe * 0.4) {
+  const schliesstUeberSchwelle = reduceMotion.matches
+    ? sheetY > hoehe * 0.4
+    : sheetY + project(v) > hoehe * 0.4;
+  if (schliesstUeberSchwelle) {
     schliesseSheet(v);
+  } else if (reduceMotion.matches) {
+    setzeY(0);
   } else {
     feder = animateSpring({ from: sheetY, to: 0, velocity: v, response: 0.36, damping: 0.85, onUpdate: setzeY });
   }
@@ -1106,6 +1177,11 @@ function fokusFalle(e, container) {
   if (!fokusierbar.length) return;
   const erstes = fokusierbar[0];
   const letztes = fokusierbar[fokusierbar.length - 1];
+  if (!fokusierbar.includes(document.activeElement)) {
+    e.preventDefault();
+    (e.shiftKey ? letztes : erstes).focus();
+    return;
+  }
   if (e.shiftKey && document.activeElement === erstes) {
     e.preventDefault();
     letztes.focus();
@@ -1121,14 +1197,17 @@ function fokusFalle(e, container) {
 
 let offenesOverlay = null;
 let overlayAusloeser = null;
+let overlayTimer = 0;
 
 function oeffneOverlay(el, trigger) {
+  clearTimeout(overlayTimer);
   if (offenesOverlay) schliesseOverlay(false);
   offenesOverlay = el;
   overlayAusloeser = trigger;
   el.hidden = false;
   root.classList.add("overlay-offen");
-  requestAnimationFrame(() => el.classList.add("offen"));
+  setzeHintergrundInert();
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("offen")));
   $(".overlay__close", el).focus({ preventScroll: true });
 }
 
@@ -1138,9 +1217,14 @@ function schliesseOverlay(fokusZurueck = true) {
   offenesOverlay = null;
   el.classList.remove("offen");
   root.classList.remove("overlay-offen");
+  setzeHintergrundInert();
   const weg = () => (el.hidden = true);
-  if (reduceMotion.matches) weg();
-  else setTimeout(weg, 220);
+  if (reduceMotion.matches) {
+    weg();
+  } else {
+    clearTimeout(overlayTimer);
+    overlayTimer = setTimeout(weg, 220);
+  }
   if (fokusZurueck) overlayAusloeser?.focus({ preventScroll: true });
 }
 
@@ -1191,6 +1275,8 @@ function formular() {
   const danke = $(".danke");
   const status = $(".form__status");
   const knopf = $('button[type="submit"]', form);
+  let laufendeId = store.get("id", null);
+  let sendet = false;
   const gespeichert = store.get("antwort", null);
   const entwurf = store.get("entwurf", null);
   const vorlage = entwurf || gespeichert;
@@ -1244,6 +1330,7 @@ function formular() {
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (sendet) return;
     const name = form.name.value.trim();
     if (!name) {
       form.name.setAttribute("aria-invalid", "true");
@@ -1278,8 +1365,9 @@ function formular() {
       .filter(Boolean)
       .join(" | ");
 
+    laufendeId = laufendeId || neueId();
     const antwort = {
-      id: store.get("id", null) || neueId(),
+      id: laufendeId,
       name,
       topFavorit: topFavorit ? zielVon(topFavorit)?.kurz || "" : "",
       favoriten: favSlugs.map((s) => zielVon(s)?.kurz).filter(Boolean),
@@ -1290,7 +1378,7 @@ function formular() {
       wochenIds,
       unsicher: zDaten.markiert === 0,
       dauerWahl,
-      dauer: dauerNotiz && (!dauerWahl || dauerWahl === "kommt drauf an") ? `${dauerWahl ? dauerWahl + ": " : ""}${dauerNotiz}` : dauerWahl,
+      dauer: dauerWahl,
       dauerNotiz,
       kommentar,
       alleNotizen: sammelNotiz,
@@ -1301,12 +1389,13 @@ function formular() {
 
     if (!CONFIG.endpoint) {
       status.textContent =
-        "Fast fertig: Das Google Sheet wird gerade noch verbunden. Deine Eingaben sind hier gespeichert – später reicht ein Klick zum Abschicken.";
+        "Das Formular wird gerade noch fertig eingerichtet. Deine Eingaben bleiben hier gespeichert – probier es gleich nochmal.";
       return;
     }
 
+    sendet = true;
     knopf.disabled = true;
-    knopf.textContent = "Wird gespeichert …";
+    knopf.textContent = "Wird abgeschickt …";
     status.textContent = "";
     try {
       await sende(antwort);
@@ -1314,14 +1403,17 @@ function formular() {
       store.set("antwort", fertig);
       zeigeDanke(fertig);
     } catch {
-      status.textContent = "Hat nicht geklappt. Bist du online? Probier es bitte nochmal.";
+      status.textContent = "Konnte nicht gesendet werden. Prüfe kurz deine Verbindung und probier es nochmal.";
     } finally {
+      sendet = false;
       knopf.disabled = false;
-      knopf.textContent = "Antwort speichern";
+      knopf.textContent = "Antwort abschicken";
     }
   });
 
   $("[data-aendern]").addEventListener("click", () => {
+    const gespeichertAlt = store.get("antwort", null);
+    if (gespeichertAlt) store.set("antwort", { ...gespeichertAlt, gesendet: false });
     danke.hidden = true;
     form.hidden = false;
     form.name.focus();
@@ -1337,7 +1429,8 @@ function formular() {
       if (daten.topFavorit) stuecke.push(`Nr. 1: ${daten.topFavorit}`);
       else if (daten.favoriten?.length) stuecke.push(`Favoriten: ${daten.favoriten.join(", ")}`);
       const z = berechneKalenderDaten();
-      if (z.gut + z.ok > 0) stuecke.push(`${z.gut + z.ok} mögliche Tage`);
+      const tagAnzahl = z.gut + z.ok;
+      if (tagAnzahl > 0) stuecke.push(tagAnzahl === 1 ? "1 möglicher Tag" : `${tagAnzahl} mögliche Tage`);
       if (daten.dauer) stuecke.push(daten.dauer);
       info.textContent = stuecke.join(" · ");
       info.hidden = stuecke.length === 0;
@@ -1352,16 +1445,25 @@ function neueId() {
 
 async function sende(antwort) {
   const body = JSON.stringify(antwort);
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
   try {
-    const res = await fetch(CONFIG.endpoint, { method: "POST", body, redirect: "follow" });
+    const res = await fetch(CONFIG.endpoint, {
+      method: "POST",
+      body,
+      redirect: "follow",
+      signal: ctrl.signal,
+    });
     const json = await res.json();
     if (!json.ok) throw new Error(json.fehler || "Fehler");
   } catch (err) {
-    if (err instanceof TypeError) {
+    if (err instanceof TypeError && err.name !== "AbortError" && navigator.onLine !== false) {
       await fetch(CONFIG.endpoint, { method: "POST", body, mode: "no-cors" });
       return;
     }
     throw err;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -1374,17 +1476,22 @@ function tastaturScroll() {
   window.addEventListener("keydown", (e) => {
     if (root.dataset.ansicht !== "mitmachen" || !sheet.hidden || offenesOverlay) return;
     if (e.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (e.key === " " && e.target.closest('button, a[href], [role="radio"], [role="button"]')) return;
     const schritt =
       e.key === "ArrowDown" ? 90
       : e.key === "ArrowUp" ? -90
       : e.key === "PageDown" || (e.key === " " && !e.shiftKey) ? mitmachen.clientHeight * 0.8
       : e.key === "PageUp" || (e.key === " " && e.shiftKey) ? -mitmachen.clientHeight * 0.8
+      : e.key === "End" ? mitmachen.scrollHeight
+      : e.key === "Home" ? -mitmachen.scrollTop
       : 0;
     if (!schritt) return;
-    if (schritt < 0 && mitmachen.scrollTop <= 0) return; // Oben angekommen: zurück zu Australien scrollen lassen.
-    if (schritt > 0 && mitmachen.scrollTop + mitmachen.clientHeight >= mitmachen.scrollHeight - 1) return;
+    if (e.key !== "Home" && e.key !== "End") {
+      if (schritt < 0 && mitmachen.scrollTop <= 0) return; // Oben angekommen: zurück zu Australien scrollen lassen.
+      if (schritt > 0 && mitmachen.scrollTop + mitmachen.clientHeight >= mitmachen.scrollHeight - 1) return;
+    }
     e.preventDefault();
-    mitmachen.scrollBy({ top: schritt, behavior: reduceMotion.matches ? "auto" : "smooth" });
+    mitmachen.scrollBy({ top: schritt, behavior: reduceMotion.matches || e.repeat ? "auto" : "smooth" });
   });
 }
 
@@ -1403,7 +1510,10 @@ function klicks() {
     const herz = e.target.closest("[data-herz]");
     if (herz) return toggleFavorit(herz.dataset.herz, herz);
     const auf = e.target.closest("[data-open]");
-    if (auf) return oeffneSheet(auf.dataset.open, auf);
+    if (auf) {
+      const trigger = auf.closest(".ziel")?.querySelector(".btn[data-open]") || auf;
+      return oeffneSheet(auf.dataset.open, trigger);
+    }
   });
 }
 
@@ -1415,7 +1525,10 @@ richteKalenderEin();
 passeNamenAn();
 document.fonts?.ready.then(passeNamenAn);
 let namenTimer = 0;
+let letzteBreite = innerWidth;
 window.addEventListener("resize", () => {
+  if (innerWidth === letzteBreite) return;
+  letzteBreite = innerWidth;
   clearTimeout(namenTimer);
   namenTimer = setTimeout(passeNamenAn, 120);
 });

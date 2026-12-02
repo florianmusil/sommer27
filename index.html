@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>Sommer 2027 – Wohin?</title>
   <meta name="description" content="Neun Ideen für den Sommer 2027: ein bis zwei Wochen im Juli oder August, ab Wien.">
   <meta name="robots" content="noindex, nofollow">
@@ -20,8 +20,8 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20261202073000">
-  <script type="module" src="js/app.js?v=20261202073000"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261202143000">
+  <script type="module" src="js/app.js?v=20261202143000"></script>
 </head>
 <body>
   <a class="skip" href="#mitmachen">Direkt zum Eintragen</a>
@@ -48,7 +48,7 @@
         <ol class="intro__list"></ol>
         <div class="intro__foot">
           <p class="intro__lead">Ein bis zwei Wochen im Juli oder August, ab Wien. Schau dich um und merk dir mit dem Herz, was dich reizt.</p>
-          <a class="btn btn--gelb" href="#bali">Anschauen</a>
+          <a class="btn btn--gelb" href="#bali">Ziele ansehen</a>
         </div>
       </div>
     </section>
@@ -63,21 +63,21 @@
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5V3.5M4 7.2 8 3.2l4 4"/></svg>
             <span>Zurück zu den Zielen</span>
           </a>
-          <h2 id="mitmachen-title" class="mitmachen__title">Und, wohin würdest du?</h2>
-          <p class="mitmachen__lead">Unverbindlich fürs gemeinsame Planen. Klick an, was für dich passt – und wo Kästchen nicht reichen, schreib es einfach kurz dazu.</p>
+          <h2 id="mitmachen-title" class="mitmachen__title">Jetzt bist du dran</h2>
+          <p class="mitmachen__lead">Such dir deine Favoriten aus und trag grob deine freien Tage ein. Alles unverbindlich – und wo Kästchen nicht reichen, schreib es einfach dazu.</p>
         </header>
 
         <form class="form" novalidate>
           <fieldset class="feld feld--abschnitt">
             <div class="feld__kopf">
-              <legend class="feld__titel">Wohin zieht es dich?</legend>
+              <legend class="feld__titel">Welche Ziele reizen dich?</legend>
               <p class="feld__status" id="fav-zusammenfassung" aria-live="polite"></p>
             </div>
             <p class="feld__hilfe">Deine Herzen von oben sind schon übernommen. Tipp alle Ziele an, bei denen du gern dabei wärst – und kröne auf Wunsch deine Nr. 1.</p>
             <div class="fav-grid"></div>
             <div class="zusatz">
               <label class="zusatz__label" for="ziel-notiz">Eigene Anmerkung zu den Zielen <span class="optional">optional</span></label>
-              <input class="eingabe eingabe--kompakt" id="ziel-notiz" name="zielNotiz" type="text" maxlength="300" placeholder="z. B. „Kanada nur unter 2.500 €“, „Hauptsache kein Mietwagen“, eigene Idee …">
+              <input class="eingabe eingabe--kompakt" id="ziel-notiz" name="zielNotiz" type="text" maxlength="300" placeholder="z. B. „Asien lieber im August“, „gerne Bade- und City-Mix“, eigene Idee …">
             </div>
           </fieldset>
 
@@ -85,37 +85,39 @@
             <div class="feld__kopf">
               <legend class="feld__titel">Wann passt es dir im Sommer?</legend>
             </div>
-            <p class="feld__hilfe">Grau heißt <strong>„Weiß ich noch nicht“</strong>. Wähl einen Stift und klick links auf <strong>KW ▸</strong> für eine ganze Woche – oder auf einzelne Tage, um Ausnahmen zu überschreiben.</p>
+            <p class="feld__hilfe">Grau heißt <strong>„Weiß ich noch nicht“</strong>. Wähl einen Stift und tipp links auf <strong>KW ▸</strong> für eine ganze Woche – oder auf einzelne Tage, um Ausnahmen zu überschreiben.</p>
 
             <div class="kalender-blatt">
               <div class="kal-werkzeuge">
                 <div class="kal-pinsel" role="radiogroup" aria-label="Markierungs-Stift">
-                  <button class="pinsel pinsel--gut ist-aktiv" type="button" role="radio" aria-checked="true" data-pinsel="gut">
+                  <button class="pinsel pinsel--gut ist-aktiv" type="button" role="radio" aria-checked="true" tabindex="0" data-pinsel="gut">
                     <span class="pinsel__punkt" aria-hidden="true">
                       <svg viewBox="0 0 16 16"><path d="M3.2 8.4 6.5 11.6 12.8 4.8"/></svg>
                     </span>
                     <span>Ja, passt</span>
                   </button>
-                  <button class="pinsel pinsel--ok" type="button" role="radio" aria-checked="false" data-pinsel="ok">
+                  <button class="pinsel pinsel--ok" type="button" role="radio" aria-checked="false" tabindex="-1" data-pinsel="ok">
                     <span class="pinsel__punkt" aria-hidden="true">
                       <svg viewBox="0 0 16 16"><path d="M3 8c1.5-2 3.2-2 5 0s3.5 2 5 0"/></svg>
                     </span>
                     <span>Eher ungern</span>
                   </button>
-                  <button class="pinsel pinsel--nein" type="button" role="radio" aria-checked="false" data-pinsel="nein">
+                  <button class="pinsel pinsel--nein" type="button" role="radio" aria-checked="false" tabindex="-1" data-pinsel="nein">
                     <span class="pinsel__punkt" aria-hidden="true">
                       <svg viewBox="0 0 16 16"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></svg>
                     </span>
                     <span>Geht nicht</span>
                   </button>
-                  <button class="pinsel pinsel--offen" type="button" role="radio" aria-checked="false" data-pinsel="offen">
-                    <span class="pinsel__punkt" aria-hidden="true">?</span>
+                  <button class="pinsel pinsel--offen" type="button" role="radio" aria-checked="false" tabindex="-1" data-pinsel="offen">
+                    <span class="pinsel__punkt" aria-hidden="true">
+                      <svg viewBox="0 0 16 16"><path d="M5.7 5.8a2.3 2.3 0 0 1 4.5.7c0 1.4-2.2 1.8-2.2 3.3M8 12.7v.3"/></svg>
+                    </span>
                     <span>Weiß noch nicht</span>
                   </button>
                 </div>
 
-                <div class="kal-schnell" role="group" aria-label="Schnellauswahl">
-                  <span class="kal-schnell__label">Schnellstart:</span>
+                <div class="kal-schnell" role="group" aria-label="Schnellwahl">
+                  <span class="kal-schnell__label">Schnellwahl:</span>
                   <button class="schnell-btn schnell-btn--ja" type="button" data-schnell="alles-ja">
                     <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8.4 6.5 11.6 12.8 4.8"/></svg>
                     <span>Alles auf „Ja“</span>
@@ -128,18 +130,18 @@
 
               <div class="kalender"></div>
 
-              <p class="kal-fazit" id="kal-fazit" aria-live="polite"></p>
+              <div class="kal-fazit" id="kal-fazit" aria-live="polite"></div>
             </div>
 
             <div class="zusatz">
               <label class="zusatz__label" for="zeit-notiz">Eigene Anmerkung zum Zeitraum <span class="optional">optional</span></label>
-              <input class="eingabe eingabe--kompakt" id="zeit-notiz" name="zeitNotiz" type="text" maxlength="300" placeholder="z. B. „Prüfungstermine kommen erst im Jänner“, „Ferialjob noch offen“ …">
+              <input class="eingabe eingabe--kompakt" id="zeit-notiz" name="zeitNotiz" type="text" maxlength="300" placeholder="z. B. „Prüfungstermine kommen erst im Jänner“, „ab Mitte Juli flexibel“ …">
             </div>
           </fieldset>
 
           <fieldset class="feld feld--abschnitt">
             <legend class="feld__titel">Wie lange wärst du dabei?</legend>
-            <div class="segmente" role="radiogroup">
+            <div class="segmente">
               <label><input type="radio" name="dauer" value="1 Woche"><span>1 Woche</span></label>
               <label><input type="radio" name="dauer" value="2 Wochen"><span>2 Wochen</span></label>
               <label><input type="radio" name="dauer" value="beides"><span>1–2 Wochen</span></label>
@@ -160,11 +162,11 @@
 
             <div class="feld__zeile">
               <label class="feld__titel" for="kommentar">Sonst noch was? <span class="optional">optional</span></label>
-              <textarea class="eingabe" id="kommentar" name="kommentar" rows="3" maxlength="800" placeholder="Wünsche, Fragen, Budget-Gedanken oder was wir sonst wissen sollten …"></textarea>
+              <textarea class="eingabe" id="kommentar" name="kommentar" rows="3" maxlength="800" placeholder="Wünsche, Fragen oder was wir sonst noch wissen sollten …"></textarea>
             </div>
           </div>
 
-          <button class="btn btn--abschicken btn--gross" type="submit">Antwort speichern</button>
+          <button class="btn btn--abschicken btn--gross" type="submit">Antwort abschicken</button>
           <p class="form__status" role="status" aria-live="polite"></p>
         </form>
 
@@ -203,9 +205,9 @@
   </div>
 
   <!-- Menü -->
-  <div class="overlay menu" id="menu" role="dialog" aria-modal="true" aria-label="Menü" hidden>
+  <div class="overlay menu" id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title" hidden>
     <div class="overlay__head">
-      <p class="overlay__title">Alle Ziele</p>
+      <h2 class="overlay__title" id="menu-title">Alle Ziele</h2>
       <button class="overlay__close" type="button" aria-label="Menü schließen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
@@ -218,9 +220,9 @@
   </div>
 
   <!-- QR-Code -->
-  <div class="overlay qr" role="dialog" aria-modal="true" aria-label="QR-Code zum Teilen" hidden>
+  <div class="overlay qr" role="dialog" aria-modal="true" aria-labelledby="qr-title" hidden>
     <div class="overlay__head">
-      <p class="overlay__title">Scannen und mitschauen</p>
+      <h2 class="overlay__title" id="qr-title">Scannen und mitschauen</h2>
       <button class="overlay__close" type="button" aria-label="QR-Code schließen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
@@ -230,9 +232,9 @@
   </div>
 
   <!-- Fotonachweise -->
-  <div class="overlay credits" role="dialog" aria-modal="true" aria-label="Fotonachweise" hidden>
+  <div class="overlay credits" role="dialog" aria-modal="true" aria-labelledby="credits-title" hidden>
     <div class="overlay__head">
-      <p class="overlay__title">Fotonachweise</p>
+      <h2 class="overlay__title" id="credits-title">Fotonachweise</h2>
       <button class="overlay__close" type="button" aria-label="Fotonachweise schließen">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>

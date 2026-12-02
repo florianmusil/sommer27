@@ -1,5 +1,4 @@
-// Inhalte der Seite. Fakten aus der Recherche (laender/*.md, Kosten aus STAND.md),
-// Texte aus Verkaufssicht: nichts Einschränkendes, kurz, du-Form.
+// Inhalte und Texte der Reiseziele.
 // "bild" verweist auf einen Schlüssel in bilder.js; fehlt das Bild, wird die Karte ohne Foto gezeigt.
 
 export const ZIELE = [

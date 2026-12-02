@@ -12,7 +12,7 @@ export function animateSpring({ from, to, velocity = 0, response = 0.4, damping 
 
   const step = (now) => {
     if (stopped) return;
-    const dt = Math.min((now - last) / 1000, 1 / 30);
+    const dt = Math.max(0, Math.min((now - last) / 1000, 1 / 30));
     last = now;
     const substeps = 4;
     const h = dt / substeps;
