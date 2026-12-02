@@ -20,8 +20,8 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20261202143000">
-  <script type="module" src="js/app.js?v=20261202143000"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261202171000">
+  <script type="module" src="js/app.js?v=20261202171000"></script>
 </head>
 <body>
   <a class="skip" href="#mitmachen">Direkt zum Eintragen</a>
@@ -156,7 +156,8 @@
           <div class="feld feld--abschnitt feld--person">
             <div class="feld__zeile">
               <label class="feld__titel" for="name">Dein Name</label>
-              <input class="eingabe" id="name" name="name" type="text" autocomplete="given-name" placeholder="Vorname reicht" maxlength="60" required>
+              <input class="eingabe" id="name" name="name" type="text" autocomplete="given-name" aria-describedby="name-hinweis" placeholder="Vorname reicht" maxlength="60" required>
+              <p class="feld__hinweis" id="name-hinweis">Wenn du später etwas änderst, einfach denselben Namen nutzen – wir aktualisieren deinen Eintrag.</p>
               <p class="feld__fehler" id="name-fehler" role="alert" hidden>Trag bitte kurz deinen Namen ein, damit wir die Antwort zuordnen können.</p>
             </div>
 
@@ -206,16 +207,21 @@
 
   <!-- Menü -->
   <div class="overlay menu" id="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title" hidden>
-    <div class="overlay__head">
-      <h2 class="overlay__title" id="menu-title">Alle Ziele</h2>
-      <button class="overlay__close" type="button" aria-label="Menü schließen">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-    </div>
-    <ol class="menu__liste"></ol>
-    <div class="menu__aktionen">
-      <a class="btn btn--gelb" href="#mitmachen" data-menu-link>Eintragen</a>
-      <button class="btn btn--glas" type="button" data-qr>QR-Code zeigen</button>
+    <div class="menu__panel">
+      <div class="overlay__head">
+        <div class="menu__head-text">
+          <h2 class="overlay__title" id="menu-title">Alle Ziele</h2>
+          <span class="menu__status" id="menu-status" aria-live="polite">9 Ideen</span>
+        </div>
+        <button class="overlay__close" type="button" aria-label="Menü schließen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <ol class="menu__liste"></ol>
+      <div class="menu__aktionen">
+        <button class="btn btn--glas menu__qr" type="button" data-qr>QR-Code</button>
+        <a class="btn btn--gelb menu__eintragen" href="#mitmachen" data-menu-link>Eintragen</a>
+      </div>
     </div>
   </div>
 

@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261202143000";
-import { BILDER } from "./bilder.js?v=20261202143000";
-import { CONFIG } from "./config.js?v=20261202143000";
-import { animateSpring, project, rubberband } from "./spring.js?v=20261202143000";
+import { ZIELE, WOCHEN } from "./content.js?v=20261202171000";
+import { BILDER } from "./bilder.js?v=20261202171000";
+import { CONFIG } from "./config.js?v=20261202171000";
+import { animateSpring, project, rubberband } from "./spring.js?v=20261202171000";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -10,6 +10,7 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const normName = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
 
 const bilderVon = (slug) => BILDER[slug] || { bilder: {}, farben: {} };
 const zielVon = (slug) => ZIELE.find((z) => z.slug === slug);
@@ -205,14 +206,20 @@ function baueZiele() {
 function baueMenue() {
   $(".menu__liste").innerHTML = ZIELE.map((z) => {
     const [temp, flug, preis] = z.fakten;
-    return `<li><a href="#${z.slug}" data-menu-link>
-      <img src="img/${z.slug}/thumb-160.webp" alt="" width="64" height="64" loading="lazy">
-      <span class="menu__text">
-        <span class="menu__name">${esc(z.kurz)}</span>
-        <span class="menu__meta">${esc(preis.wert)}, ${esc(temp.wert)}, ${esc(/\d\s*h$/.test(flug.wert) ? `${flug.wert} Flug` : flug.wert)}</span>
-      </span>
-      <span class="menu__herz" data-menu-herz="${z.slug}" aria-hidden="true">${HERZ}</span>
-    </a></li>`;
+    const b = bilderVon(z.slug);
+    return `<li class="menu__item" data-menu-item="${z.slug}" style="--tief:${b.farben?.tief || "#161616"}">
+      <a class="menu__link" href="#${z.slug}" data-menu-link>
+        <picture class="menu__bild">
+          <source media="(min-width: 760px)" srcset="img/${z.slug}/hero-l-1400.webp">
+          <img src="img/${z.slug}/thumb-160.webp" alt="" width="160" height="160" loading="lazy" decoding="async">
+        </picture>
+        <span class="menu__text">
+          <span class="menu__name">${esc(z.kurz)}</span>
+          <span class="menu__meta">${esc(preis.wert)} · ${esc(temp.wert)} · ${esc(flug.wert)}</span>
+        </span>
+      </a>
+      <button class="menu__herz" type="button" data-menu-herz="${z.slug}" aria-pressed="false" aria-label="${esc(z.kurz)} merken">${HERZ}</button>
+    </li>`;
   }).join("");
 
   $(".credits__liste").innerHTML = ZIELE.map((z) => {
@@ -337,7 +344,26 @@ function zeigeFavoriten() {
   }
 
   $$("[data-herz]").forEach((b) => b.setAttribute("aria-pressed", favoriten.has(b.dataset.herz)));
-  $$("[data-menu-herz]").forEach((s) => s.classList.toggle("an", favoriten.has(s.dataset.menuHerz)));
+  $$("[data-menu-herz]").forEach((btn) => {
+    const slug = btn.dataset.menuHerz;
+    const an = favoriten.has(slug);
+    const name = zielVon(slug)?.kurz || "";
+    btn.setAttribute("aria-pressed", an);
+    btn.setAttribute("aria-label", an ? `${name} nicht mehr merken` : `${name} merken`);
+    btn.closest("[data-menu-item]")?.classList.toggle("ist-fav", an);
+  });
+
+  const menuStatus = $("#menu-status");
+  if (menuStatus) {
+    menuStatus.classList.toggle("hat-auswahl", favoriten.size > 0);
+    menuStatus.textContent =
+      favoriten.size > 0 ? `${favoriten.size} von ${ZIELE.length} gemerkt` : `${ZIELE.length} Ideen`;
+  }
+
+  const menuEintragen = $(".menu__eintragen");
+  if (menuEintragen) {
+    menuEintragen.textContent = favoriten.size > 0 ? `Eintragen (${favoriten.size})` : "Eintragen";
+  }
 
   $$("[data-fav-karte]").forEach((karte) => {
     const slug = karte.dataset.favKarte;
@@ -413,11 +439,15 @@ function toggleFavorit(slug, quelle) {
   zeigeFavoriten();
   if (an) {
     navigator.vibrate?.(10);
-    if (quelle?.hasAttribute("data-herz") || quelle?.hasAttribute("data-sheet-herz")) {
+    if (
+      quelle?.hasAttribute("data-herz") ||
+      quelle?.hasAttribute("data-sheet-herz") ||
+      quelle?.hasAttribute("data-menu-herz")
+    ) {
       quelle.classList.remove("pop");
       void quelle.offsetWidth;
       quelle.classList.add("pop");
-      if (!toastGesehen) {
+      if (!toastGesehen && !quelle.hasAttribute("data-menu-herz")) {
         toastGesehen = true;
         store.set("toast-gesehen", true);
         toast("Gemerkt. Rechts oben kommst du jederzeit direkt zum Eintragen.");
@@ -885,12 +915,15 @@ function beobachteAbschnitte() {
           root.dataset.ansicht = "ziel";
           punkte.forEach((p, k) => p.classList.toggle("an", k <= n));
           theme.content = getComputedStyle(el).getPropertyValue("--tief").trim() || "#000";
+          $$("[data-menu-item]").forEach((li) => li.classList.toggle("ist-aktuell", li.dataset.menuItem === el.dataset.slug));
         } else if (el.classList.contains("mitmachen")) {
           root.dataset.ansicht = "mitmachen";
           theme.content = "#fdf6e7";
+          $$("[data-menu-item].ist-aktuell").forEach((li) => li.classList.remove("ist-aktuell"));
         } else {
           root.dataset.ansicht = "intro";
           theme.content = "#000000";
+          $$("[data-menu-item].ist-aktuell").forEach((li) => li.classList.remove("ist-aktuell"));
         }
       }
     },
@@ -1243,6 +1276,15 @@ function overlays() {
     }),
   );
   menu.addEventListener("click", (e) => {
+    if (e.target === menu) {
+      schliesseOverlay();
+      return;
+    }
+    const herz = e.target.closest("[data-menu-herz]");
+    if (herz) {
+      toggleFavorit(herz.dataset.menuHerz, herz);
+      return;
+    }
     const link = e.target.closest("[data-menu-link]");
     if (!link) return;
     e.preventDefault();
@@ -1278,6 +1320,7 @@ function formular() {
   let laufendeId = store.get("id", null);
   let sendet = false;
   const gespeichert = store.get("antwort", null);
+  let laufendeIdName = store.get("idName", null) || (gespeichert?.name ? normName(gespeichert.name) : null);
   const entwurf = store.get("entwurf", null);
   const vorlage = entwurf || gespeichert;
 
@@ -1325,6 +1368,7 @@ function formular() {
 
   form.name.addEventListener("input", () => {
     form.name.removeAttribute("aria-invalid");
+    form.name.setAttribute("aria-describedby", "name-hinweis");
     $("#name-fehler").hidden = true;
   });
 
@@ -1334,7 +1378,7 @@ function formular() {
     const name = form.name.value.trim();
     if (!name) {
       form.name.setAttribute("aria-invalid", "true");
-      form.name.setAttribute("aria-describedby", "name-fehler");
+      form.name.setAttribute("aria-describedby", "name-fehler name-hinweis");
       $("#name-fehler").hidden = false;
       form.name.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "center" });
       form.name.focus({ preventScroll: true });
@@ -1365,7 +1409,10 @@ function formular() {
       .filter(Boolean)
       .join(" | ");
 
-    laufendeId = laufendeId || neueId();
+    const aktuellerNameNorm = normName(name);
+    if (!laufendeId || (laufendeIdName && laufendeIdName !== aktuellerNameNorm)) {
+      laufendeId = neueId();
+    }
     const antwort = {
       id: laufendeId,
       name,
@@ -1383,7 +1430,6 @@ function formular() {
       kommentar,
       alleNotizen: sammelNotiz,
     };
-    store.set("id", antwort.id);
     store.set("antwort", { ...antwort, gesendet: false });
     sichereEntwurf();
 
@@ -1399,6 +1445,9 @@ function formular() {
     status.textContent = "";
     try {
       await sende(antwort);
+      laufendeIdName = aktuellerNameNorm;
+      store.set("id", antwort.id);
+      store.set("idName", laufendeIdName);
       const fertig = { ...antwort, gesendet: true };
       store.set("antwort", fertig);
       zeigeDanke(fertig);
