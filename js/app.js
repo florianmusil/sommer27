@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261202190500";
-import { BILDER } from "./bilder.js?v=20261202190500";
-import { CONFIG } from "./config.js?v=20261202190500";
-import { animateSpring, project } from "./spring.js?v=20261202190500";
+import { ZIELE, WOCHEN } from "./content.js?v=20261202192500";
+import { BILDER } from "./bilder.js?v=20261202192500";
+import { CONFIG } from "./config.js?v=20261202192500";
+import { animateSpring, project } from "./spring.js?v=20261202192500";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -12,9 +12,42 @@ const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const normName = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
 
+const NBSP = "\u00A0";
+const WJ = "\u2060";
+const MONATE =
+  "Jänner|Januar|Jan\\.|Februar|Feb\\.|März|April|Apr\\.|Mai|Juni|Juli|August|Aug\\.|September|Sept\\.|Oktober|Okt\\.|November|Nov\\.|Dezember|Dez\\.";
+const EINHEITEN =
+  "h|km|m|min|Std\\.|Min\\.|Sek\\.|Uhr|Grad|Metern?|Kilometern?|Stunden?|Minuten?|Tag(?:e|en)?|Nacht|Nächten?|Wochen?|Monat(?:e|en)?|Jahr(?:e|en)?|Umstiege?|Regentag(?:e|en)?|Person(?:en)?|Favorit(?:en)?|Ideen?|Ziele?|Euro|Dollar|CHF|USD|SGD|CAD|AUD|EUR";
+
+const RE_ABK = /(^|[^A-Za-zÄÖÜäöüß])(z\.\s+B\.|u\.\s+a\.|d\.\s+h\.|v\.\s+a\.)/gi;
+const RE_NR = /(^|[^A-Za-zÄÖÜäöüß])(Nr\.|inkl\.)\s+(?=\S)/gi;
+const RE_SPANNE = /(\d\.?)–(\d)/g;
+const RE_STRICH = /\s+–\s+/g;
+const RE_DATUM = new RegExp(`(\\d+\\.)\\s+(${MONATE}|bis(?![A-Za-zÄÖÜäöüß]))`, "g");
+const RE_JAHR = new RegExp(`(^|[^A-Za-zÄÖÜäöüß])(Sommer|Ende|Anfang|Mitte|${MONATE})\\s+(20\\d{2})(?!\\d)`, "g");
+const RE_BIS_ZU = /(^|[^A-Za-zÄÖÜäöüß])(bis)\s+(zu)\s+(\d)/gi;
+const RE_PRAEFIX = /(^|[^A-Za-zÄÖÜäöüß])(ca\.|ab|um|rund|am|bis)\s+(\d)/gi;
+const RE_SYMBOL = /(\d)\s+(€|%|°C?)(?![A-Za-zÄÖÜäöüß])/g;
+const RE_EINHEIT = new RegExp(`(\\d)\\s+(${EINHEITEN})(?![A-Za-zÄÖÜäöüß])`, "g");
+
+const typo = (s) =>
+  String(s ?? "")
+    .replace(RE_ABK, (_, p, m) => p + m.replace(/\s+/g, NBSP))
+    .replace(RE_NR, `$1$2${NBSP}`)
+    .replace(RE_SPANNE, `$1–${WJ}$2`)
+    .replace(RE_STRICH, `${NBSP}– `)
+    .replace(RE_DATUM, `$1${NBSP}$2`)
+    .replace(RE_JAHR, `$1$2${NBSP}$3`)
+    .replace(RE_BIS_ZU, `$1$2 $3${NBSP}$4`)
+    .replace(RE_PRAEFIX, `$1$2${NBSP}$3`)
+    .replace(RE_SYMBOL, `$1${NBSP}$2`)
+    .replace(RE_EINHEIT, `$1${NBSP}$2`);
+
+const txt = (s) => esc(typo(s));
+
 const bilderVon = (slug) => BILDER[slug] || { bilder: {}, farben: {} };
 const zielVon = (slug) => ZIELE.find((z) => z.slug === slug);
-const nachts = (n) => (n === 1 ? "1 Nacht" : `${n} Nächte`);
+const nachts = (n) => (n === 1 ? `1${NBSP}Nacht` : `${n}${NBSP}Nächte`);
 const altText = (credit, fallback) =>
   credit ? credit.titel.replace(/\.(jpe?g|png|tiff?)$/i, "").replace(/_/g, " ") : fallback;
 
@@ -66,7 +99,7 @@ function erzeugeSommertage() {
       kw,
       rand,
       anzeigeMonat,
-      kurz: `${tag}. ${MONATSNAMEN[monat]}`,
+      kurz: `${tag}.${NBSP}${MONATSNAMEN[monat]}`,
     });
     index++;
   }
@@ -193,11 +226,11 @@ function baueZiele() {
         style="--tief:${b.farben?.tief || "#111"};--hell:${b.farben?.hell || "#ddd"}">
       <div class="ziel__bild">${heroPicture(z.slug, { eager: i === 0, alt: z.name })}</div>
       <div class="ziel__text">
-        <p class="ziel__land">${esc(z.land)}</p>
-        <h2 class="ziel__name" id="t-${z.slug}" data-open="${z.slug}"><span>${esc(z.kurz)}</span></h2>
-        <p class="ziel__hook">${esc(z.hook)}</p>
+        <p class="ziel__land">${txt(z.land)}</p>
+        <h2 class="ziel__name" id="t-${z.slug}" data-open="${z.slug}"><span>${txt(z.kurz)}</span></h2>
+        <p class="ziel__hook">${txt(z.hook)}</p>
         <ul class="fakten">${z.fakten
-          .map((f) => `<li><span class="fakt__wert">${esc(f.wert)}</span><span class="fakt__text">${esc(f.text)}</span></li>`)
+          .map((f) => `<li><span class="fakt__wert">${txt(f.wert)}</span><span class="fakt__text">${txt(f.text)}</span></li>`)
           .join("")}</ul>
         <div class="ziel__aktionen">
           <button class="btn btn--gelb" type="button" data-open="${z.slug}">Mehr sehen</button>
@@ -221,8 +254,8 @@ function baueMenue() {
           <img src="img/${z.slug}/thumb-160.webp" alt="" width="160" height="160" loading="lazy" decoding="async">
         </picture>
         <span class="menu__text">
-          <span class="menu__name">${esc(z.kurz)}</span>
-          <span class="menu__meta">${esc(preis.wert)} · ${esc(temp.wert)} · ${esc(flug.wert)}</span>
+          <span class="menu__name">${txt(z.kurz)}</span>
+          <span class="menu__meta">${txt(preis.wert)} · ${txt(temp.wert)} · ${txt(flug.wert)}</span>
         </span>
       </a>
       <button class="menu__herz" type="button" data-menu-herz="${z.slug}" aria-pressed="false" aria-label="${esc(z.kurz)} merken">${HERZ}</button>
@@ -276,20 +309,20 @@ function baueFormular() {
         <img class="ziel-kachel__bild" src="img/${z.slug}/hero-l-1400.webp" alt="" width="560" height="350" loading="lazy" decoding="async">
         <span class="ziel-kachel__check" aria-hidden="true">${HERZ}</span>
         <span class="ziel-kachel__unten">
-          <span class="ziel-kachel__name">${esc(z.kurz)}</span>
-          <span class="ziel-kachel__meta">${esc(preis.wert)} · ${esc(temp.wert)}</span>
+          <span class="ziel-kachel__name">${txt(z.kurz)}</span>
+          <span class="ziel-kachel__meta">${txt(preis.wert)} · ${txt(temp.wert)}</span>
         </span>
       </button>
       <button class="ziel-kachel__top" type="button" data-fav-top="${z.slug}" aria-pressed="false" aria-label="${esc(z.kurz)} als Nummer 1 markieren" hidden>
         ${STERN_SVG}
-        <span class="ziel-kachel__top-text">Nr. 1?</span>
+        <span class="ziel-kachel__top-text">Nr.${NBSP}1?</span>
       </button>
     </div>`;
   }).join("");
 
   const monatsKonfig = [
-    { nr: 7, name: "Juli", titel: "Juli 2027" },
-    { nr: 8, name: "August", titel: "August 2027" },
+    { nr: 7, name: "Juli", titel: `Juli${NBSP}2027` },
+    { nr: 8, name: "August", titel: `August${NBSP}2027` },
   ];
 
   $(".kalender").innerHTML = monatsKonfig
@@ -350,8 +383,9 @@ function zeigeFavoriten() {
   const menuStatus = $("#menu-status");
   if (menuStatus) {
     menuStatus.classList.toggle("hat-auswahl", favoriten.size > 0);
-    menuStatus.textContent =
-      favoriten.size > 0 ? `${favoriten.size} von ${ZIELE.length} gemerkt` : `${ZIELE.length} Ideen`;
+    menuStatus.textContent = typo(
+      favoriten.size > 0 ? `${favoriten.size} von ${ZIELE.length} gemerkt` : `${ZIELE.length} Ideen`,
+    );
   }
 
   const menuEintragen = $(".menu__eintragen");
@@ -373,7 +407,7 @@ function zeigeFavoriten() {
     const topBtn = $("[data-fav-top]", karte);
     topBtn.hidden = !istFav;
     topBtn.setAttribute("aria-pressed", istTop);
-    $(".ziel-kachel__top-text", topBtn).textContent = istTop ? "Meine Nr. 1" : "Nr. 1?";
+    $(".ziel-kachel__top-text", topBtn).textContent = istTop ? `Meine Nr.${NBSP}1` : `Nr.${NBSP}1?`;
   });
 
   const favText = $("#fav-zusammenfassung");
@@ -383,8 +417,8 @@ function zeigeFavoriten() {
       favText.textContent = "Noch keines ausgewählt";
     } else {
       const topName = topFavorit ? zielVon(topFavorit)?.kurz : null;
-      const anzahlWort = favoriten.size === 1 ? "1 Favorit" : `${favoriten.size} Favoriten`;
-      favText.textContent = topName ? `${anzahlWort} · Nr. 1: ${topName}` : anzahlWort;
+      const anzahlWort = favoriten.size === 1 ? `1${NBSP}Favorit` : `${favoriten.size}${NBSP}Favoriten`;
+      favText.textContent = typo(topName ? `${anzahlWort} · Nr. 1: ${topName}` : anzahlWort);
     }
   }
 
@@ -556,10 +590,11 @@ function aktualisiereKalenderAnsicht() {
     } else {
       const erster = TAG_MAP.get(gewaehlte[0]);
       const letzter = TAG_MAP.get(gewaehlte[gewaehlte.length - 1]);
-      dockSpanne.textContent =
+      dockSpanne.textContent = typo(
         gewaehlte.length === 1
           ? `${WOCHENTAGE[erster.wt]}, ${erster.kurz}`
-          : `${formatSpanne(erster, letzter)} · ${gewaehlte.length} Tage`;
+          : `${formatSpanne(erster, letzter)} · ${gewaehlte.length} Tage`,
+      );
       if (dockWoche) {
         const gleicheWoche = erster.kw === letzter.kw && gewaehlte.length < 7;
         dockWoche.hidden = !gleicheWoche;
@@ -676,9 +711,9 @@ function aktualisiereKalenderFazit() {
 
   let zusatz = "";
   if (d.bestLaenge >= 5) {
-    zusatz = `Längstes mögliches Fenster am Stück: <strong>${d.bestLaenge} Tage</strong> (${esc(formatSpanne(d.bestStart, d.bestEnde))})`;
+    zusatz = `Längstes mögliches Fenster am Stück: <strong>${d.bestLaenge}${NBSP}Tage</strong> (${txt(formatSpanne(d.bestStart, d.bestEnde))})`;
   } else if (d.gut + d.ok === 0 && d.nein > 0) {
-    zusatz = `Die übrigen Tage sind noch offen – tipp oben auf <strong>Basis ändern</strong>, falls der Rest frei ist.`;
+    zusatz = `Die übrigen Tage sind noch offen${NBSP}– tipp oben auf <strong>Basis ändern</strong>, falls der Rest frei ist.`;
   }
 
   fazit.innerHTML =
@@ -954,7 +989,7 @@ function sheetInhalt(slug) {
               width="1600" height="1067" alt="" loading="lazy" decoding="async">
             <figcaption>${creditZeile(c)}</figcaption>
           </figure>` : ""}
-        <div class="hl__text"><h4>${esc(h.titel)}</h4><p>${esc(h.text)}</p></div>
+        <div class="hl__text"><h4>${txt(h.titel)}</h4><p>${txt(h.text)}</p></div>
       </article>`;
     })
     .join("");
@@ -966,13 +1001,13 @@ function sheetInhalt(slug) {
           sizes="(min-width: 760px) 760px, 100vw" width="1400" height="875" alt="${esc(z.name)}" fetchpriority="high" decoding="async">
       </div>
       <div class="s-kopf__text">
-        <p class="s-land">${esc(z.land)}</p>
-        <h2 class="s-name" id="sheet-title" tabindex="-1">${esc(z.name)}</h2>
+        <p class="s-land">${txt(z.land)}</p>
+        <h2 class="s-name" id="sheet-title" tabindex="-1">${txt(z.name)}</h2>
       </div>
     </header>
-    <p class="s-intro">${esc(z.intro)}</p>
+    <p class="s-intro">${txt(z.intro)}</p>
     <ul class="fakten fakten--sheet">${z.fakten
-      .map((f) => `<li><span class="fakt__wert">${esc(f.wert)}</span><span class="fakt__text">${esc(f.text)}</span></li>`)
+      .map((f) => `<li><span class="fakt__wert">${txt(f.wert)}</span><span class="fakt__text">${txt(f.text)}</span></li>`)
       .join("")}</ul>
 
     <h3 class="s-kapitel">Was dich erwartet</h3>
@@ -980,13 +1015,13 @@ function sheetInhalt(slug) {
 
     <h3 class="s-kapitel">So könnte die Reise aussehen</h3>
     <ol class="route">${z.route
-      .map((r) => `<li><p class="route__ort">${esc(r.ort)} <span>${nachts(r.naechte)}</span></p><p class="route__was">${esc(r.was)}</p></li>`)
+      .map((r) => `<li><p class="route__ort">${txt(r.ort)} <span>${nachts(r.naechte)}</span></p><p class="route__was">${txt(r.was)}</p></li>`)
       .join("")}</ol>
-    <p class="route__summe">Insgesamt ${summe} Nächte vor Ort. Alles ein Vorschlag, wir passen es gemeinsam an.</p>
+    <p class="route__summe">Insgesamt ${summe}${NBSP}Nächte vor Ort. Alles ein Vorschlag, wir passen es gemeinsam an.</p>
 
     <h3 class="s-kapitel">Gut zu wissen</h3>
-    <dl class="wissen">${z.wissen.map((w) => `<div><dt>${esc(w.titel)}</dt><dd>${esc(w.text)}</dd></div>`).join("")}</dl>
-    <p class="beste"><span>Beste Zeit</span>${esc(z.beste)}</p>
+    <dl class="wissen">${z.wissen.map((w) => `<div><dt>${txt(w.titel)}</dt><dd>${txt(w.text)}</dd></div>`).join("")}</dl>
+    <p class="beste"><span>Beste Zeit</span>${txt(z.beste)}</p>
     <p class="s-credit">Titelbild: ${creditZeile(b.hero)}</p>
   `;
 }
@@ -1487,7 +1522,7 @@ function formular() {
       const tagAnzahl = z.gut + z.ok;
       if (tagAnzahl > 0) stuecke.push(tagAnzahl === 1 ? "1 möglicher Tag" : `${tagAnzahl} mögliche Tage`);
       if (daten.dauer) stuecke.push(daten.dauer);
-      info.textContent = stuecke.join(" · ");
+      info.textContent = typo(stuecke.join(" · "));
       info.hidden = stuecke.length === 0;
     }
     danke.focus({ preventScroll: true });

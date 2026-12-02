@@ -430,6 +430,7 @@ a {
   max-width: 32ch;
   font-size: 1.05rem;
   line-height: 1.4;
+  text-wrap: pretty;
 }
 
 /* ---------- Ziel ---------- */
@@ -796,6 +797,7 @@ a {
   font-size: 1.16rem;
   font-weight: 720;
   line-height: 1.22;
+  text-wrap: balance;
 }
 .hl__text p {
   margin: 0;
@@ -847,68 +849,67 @@ a {
 }
 .route li {
   counter-increment: stop;
-  position: relative;
-  padding: 0 0 22px 34px;
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 15px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+.route li:last-child {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 .route li::before {
-  content: counter(stop);
-  position: absolute;
-  left: 0;
-  top: 2px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--gelb);
-  color: var(--ink);
-  font-size: 0.74rem;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
+  content: counter(stop, decimal-leading-zero);
+  grid-column: 1;
+  grid-row: 1;
+  align-self: baseline;
+  font-stretch: var(--halbschmal);
+  font-size: 0.84rem;
+  font-weight: 740;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  color: var(--gelb);
   font-variant-numeric: tabular-nums;
 }
-.route li:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  left: 10.5px;
-  top: 28px;
-  bottom: 4px;
-  width: 1.5px;
-  background: rgba(255, 255, 255, 0.22);
-}
 .route__ort {
+  grid-column: 2;
+  grid-row: 1;
   margin: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 10px;
+  justify-content: flex-start;
+  gap: 2px 10px;
   font-weight: 720;
   font-size: 1.08rem;
-  line-height: 1.3;
+  line-height: 1.28;
+  color: var(--weiss);
 }
 .route__ort span {
-  margin-left: 0;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  font-weight: 600;
-  font-size: 0.78rem;
-  color: rgba(255, 255, 255, 0.88);
+  font-weight: 500;
+  font-size: 0.86rem;
+  color: rgba(255, 255, 255, 0.68);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 .route__was {
+  grid-column: 2;
+  grid-row: 2;
   margin: 4px 0 0;
+  max-width: 58ch;
   font-size: 0.96rem;
   line-height: 1.48;
   color: rgba(255, 255, 255, 0.84);
+  text-wrap: pretty;
 }
 .route__summe {
-  margin: 2px var(--pad) 0;
-  padding-top: 12px;
-  border-top: 1px dashed rgba(255, 255, 255, 0.18);
-  font-size: 0.88rem;
-  color: var(--leise);
+  margin: 12px var(--pad) 0;
+  padding: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.68);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-wrap: pretty;
 }
 
 .wissen {
@@ -933,6 +934,8 @@ a {
   font-size: 0.96rem;
   line-height: 1.5;
   color: rgba(255, 255, 255, 0.88);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-wrap: pretty;
 }
 @media (min-width: 640px) {
   .wissen {
@@ -945,17 +948,32 @@ a {
   }
 }
 .beste {
-  margin: 24px var(--pad) 18px;
-  padding: 16px 18px;
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--gelb) 12%, transparent);
-  border: 1px solid color-mix(in srgb, var(--gelb) 34%, transparent);
-  font-weight: 560;
-  line-height: 1.45;
+  position: relative;
+  margin: 26px var(--pad) 18px;
+  padding: 18px 0 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+  font-stretch: var(--halbschmal);
+  font-weight: 660;
+  font-size: clamp(1.12rem, 3.6vw, 1.32rem);
+  line-height: 1.32;
+  color: var(--weiss);
+  font-variant-numeric: lining-nums tabular-nums;
+  text-wrap: pretty;
+}
+.beste::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 36px;
+  height: 2px;
+  background: var(--gelb);
 }
 .beste span {
   display: block;
-  margin-bottom: 3px;
+  margin-bottom: 5px;
+  font-stretch: 100%;
   font-size: 0.76rem;
   letter-spacing: 0.04em;
   text-transform: uppercase;
