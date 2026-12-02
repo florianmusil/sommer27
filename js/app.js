@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261202192500";
-import { BILDER } from "./bilder.js?v=20261202192500";
-import { CONFIG } from "./config.js?v=20261202192500";
-import { animateSpring, project } from "./spring.js?v=20261202192500";
+import { ZIELE, WOCHEN } from "./content.js?v=20261202194000";
+import { BILDER } from "./bilder.js?v=20261202194000";
+import { CONFIG } from "./config.js?v=20261202194000";
+import { animateSpring, project } from "./spring.js?v=20261202194000";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -545,6 +545,8 @@ function aktualisiereKalenderAnsicht() {
 
   const gewaehlte = auswahlTage();
   const gewaehltSet = new Set(gewaehlte);
+  const wahlVon = gewaehlte[0] || null;
+  const wahlBis = gewaehlte[gewaehlte.length - 1] || null;
 
   $$(".wochen-zeile").forEach((zeile) => {
     const btns = $$(".tag[data-tag]", zeile);
@@ -557,27 +559,51 @@ function aktualisiereKalenderAnsicht() {
       const prevStatus = prevIso ? tageStatus[prevIso] || "" : "";
       const nextStatus = nextIso ? tageStatus[nextIso] || "" : "";
 
+      const istGewaehlt = gewaehltSet.has(iso);
+      const prevGewaehlt = Boolean(prevIso && gewaehltSet.has(prevIso));
+      const nextGewaehlt = Boolean(nextIso && gewaehltSet.has(nextIso));
+
       if (status) {
         btn.dataset.status = status;
-        const gleichPrev = prevStatus === status;
-        const gleichNext = nextStatus === status;
-        btn.dataset.span = gleichPrev && gleichNext ? "mitte" : gleichPrev ? "ende" : gleichNext ? "start" : "einzel";
-        $(".tag__zeichen", btn).innerHTML = !gleichPrev ? STATUS_ICON[status] : "";
-        btn.setAttribute("aria-label", `${WOCHENTAGE[info.wt]}, ${info.kurz}: ${STATUS_TEXT[status]}`);
       } else {
         delete btn.dataset.status;
-        delete btn.dataset.span;
-        $(".tag__zeichen", btn).innerHTML = "";
-        btn.setAttribute("aria-label", `${WOCHENTAGE[info.wt]}, ${info.kurz}: Weiß ich noch nicht`);
       }
 
-      if (gewaehltSet.has(iso)) {
-        const selPrev = prevIso && gewaehltSet.has(prevIso);
-        const selNext = nextIso && gewaehltSet.has(nextIso);
-        btn.dataset.wahl = selPrev && selNext ? "mitte" : selPrev ? "ende" : selNext ? "start" : "einzel";
+      const zeichen = $(".tag__zeichen", btn);
+      if (status && !istGewaehlt) {
+        const gleichPrev = !prevGewaehlt && prevStatus === status;
+        const gleichNext = !nextGewaehlt && nextStatus === status;
+        btn.dataset.span = gleichPrev && gleichNext ? "mitte" : gleichPrev ? "ende" : gleichNext ? "start" : "einzel";
+        zeichen.innerHTML = !gleichPrev ? STATUS_ICON[status] : "";
+      } else {
+        delete btn.dataset.span;
+        zeichen.innerHTML = "";
+      }
+
+      if (istGewaehlt) {
+        btn.dataset.wahl = prevGewaehlt && nextGewaehlt ? "mitte" : prevGewaehlt ? "ende" : nextGewaehlt ? "start" : "einzel";
+        if (gewaehlte.length === 1) btn.dataset.wahlAnker = "einzel";
+        else if (iso === wahlVon) btn.dataset.wahlAnker = "start";
+        else if (iso === wahlBis) btn.dataset.wahlAnker = "ende";
+        else delete btn.dataset.wahlAnker;
       } else {
         delete btn.dataset.wahl;
+        delete btn.dataset.wahlAnker;
       }
+
+      delete btn.dataset.wahlVorschau;
+      btn.setAttribute("aria-pressed", String(istGewaehlt));
+      const statusText = status ? STATUS_TEXT[status] : "Weiß ich noch nicht";
+      const wahlHinweis = !istGewaehlt
+        ? ""
+        : gewaehlte.length === 1
+          ? ", ausgewählt"
+          : iso === wahlVon
+            ? ", Auswahlbeginn"
+            : iso === wahlBis
+              ? ", Auswahlende"
+              : ", in Auswahl";
+      btn.setAttribute("aria-label", `${WOCHENTAGE[info.wt]}, ${info.kurz}: ${statusText}${wahlHinweis}`);
     });
   });
 
@@ -811,8 +837,38 @@ function richteKalenderEin() {
     aktualisiereKalenderAnsicht();
   });
 
-  // Desktop-Maus: Spanne über mehrere Tage ziehen
+  // Desktop-Maus: Spanne über mehrere Tage ziehen + Hover-Vorschau für 2-Klick-Zeitraum
   let mausZug = null;
+  let hoverIso = null;
+
+  const aktualisiereHoverVorschau = () => {
+    $$(".tag[data-wahl-vorschau]", kal).forEach((el) => delete el.dataset.wahlVorschau);
+    if (!hoverIso || !auswahl.start || auswahl.ende || mausZug?.aktiv || hoverIso === auswahl.start) return;
+    const [von, bis] = auswahl.start <= hoverIso ? [auswahl.start, hoverIso] : [hoverIso, auswahl.start];
+    $$(".tag[data-tag]", kal).forEach((btn) => {
+      const iso = btn.dataset.tag;
+      if (iso >= von && iso <= bis && iso !== auswahl.start) {
+        btn.dataset.wahlVorschau = iso === hoverIso ? "ziel" : "band";
+      }
+    });
+  };
+
+  kal.addEventListener("pointerover", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const btn = e.target.closest(".tag[data-tag]");
+    const neu = btn?.dataset.tag || null;
+    if (neu !== hoverIso) {
+      hoverIso = neu;
+      aktualisiereHoverVorschau();
+    }
+  });
+  kal.addEventListener("pointerleave", () => {
+    if (hoverIso) {
+      hoverIso = null;
+      aktualisiereHoverVorschau();
+    }
+  });
+
   kal.addEventListener("pointerdown", (e) => {
     if (e.pointerType !== "mouse" || e.button !== 0) return;
     const btn = e.target.closest(".tag[data-tag]");
@@ -844,6 +900,7 @@ function richteKalenderEin() {
     if (!mausZug.aktiv) {
       if (Math.hypot(e.clientX - mausZug.startX, e.clientY - mausZug.startY) < 5) return;
       mausZug.aktiv = true;
+      hoverIso = null;
       if (!kalenderBasis) {
         kalenderBasis = "selbst";
         speichereBasis();
