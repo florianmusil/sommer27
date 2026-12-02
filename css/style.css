@@ -2132,7 +2132,7 @@ a {
 .menu__aktionen {
   flex: none;
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: 1fr auto;
   gap: 10px;
   padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
