@@ -770,27 +770,20 @@ a {
   border-radius: 14px;
   background: color-mix(in srgb, var(--tief) 70%, #fff 6%);
 }
-.hl__bild figcaption,
-.s-credit {
-  padding: 6px var(--pad) 0;
-  font-size: 0.75rem;
-  line-height: 1.4;
-  color: rgba(255, 255, 255, 0.68);
-}
-.hl__bild figcaption {
-  padding: 6px 2px 0;
-}
 .s-credit {
   margin: 0;
+  padding: 2px var(--pad) 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.58);
 }
-.hl__bild figcaption a,
-.s-credit a {
+.s-credit .link {
+  font-size: inherit;
   color: inherit;
-  text-decoration-color: rgba(255, 255, 255, 0.35);
-  text-underline-offset: 2px;
+  text-decoration-color: rgba(255, 255, 255, 0.32);
 }
 .hl__text {
-  padding: 10px var(--pad) 0;
+  padding: 12px var(--pad) 0;
 }
 .hl__text h4 {
   margin: 0 0 4px;

@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261202194000";
-import { BILDER } from "./bilder.js?v=20261202194000";
-import { CONFIG } from "./config.js?v=20261202194000";
-import { animateSpring, project } from "./spring.js?v=20261202194000";
+import { ZIELE, WOCHEN } from "./content.js?v=20261202195000";
+import { BILDER } from "./bilder.js?v=20261202195000";
+import { CONFIG } from "./config.js?v=20261202195000";
+import { animateSpring, project } from "./spring.js?v=20261202195000";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -1044,7 +1044,6 @@ function sheetInhalt(slug) {
         ${c ? `<figure class="hl__bild">
             <img src="${p}-900.webp" srcset="${p}-900.webp 900w, ${p}-1600.webp 1600w" sizes="(min-width: 760px) 760px, 100vw"
               width="1600" height="1067" alt="" loading="lazy" decoding="async">
-            <figcaption>${creditZeile(c)}</figcaption>
           </figure>` : ""}
         <div class="hl__text"><h4>${txt(h.titel)}</h4><p>${txt(h.text)}</p></div>
       </article>`;
@@ -1079,7 +1078,7 @@ function sheetInhalt(slug) {
     <h3 class="s-kapitel">Gut zu wissen</h3>
     <dl class="wissen">${z.wissen.map((w) => `<div><dt>${txt(w.titel)}</dt><dd>${txt(w.text)}</dd></div>`).join("")}</dl>
     <p class="beste"><span>Beste Zeit</span>${txt(z.beste)}</p>
-    <p class="s-credit">Titelbild: ${creditZeile(b.hero)}</p>
+    <p class="s-credit"><button class="link" type="button" data-credits>Fotonachweise</button></p>
   `;
 }
 
@@ -1365,7 +1364,10 @@ function overlays() {
   const credits = $(".credits");
   $(".menu-btn").addEventListener("click", (e) => oeffneOverlay(menu, e.currentTarget));
   $("[data-qr]").addEventListener("click", (e) => oeffneOverlay(qr, $(".menu-btn")));
-  $("[data-credits]").addEventListener("click", (e) => oeffneOverlay(credits, e.currentTarget));
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-credits]");
+    if (btn) oeffneOverlay(credits, btn);
+  });
   $$(".overlay__close").forEach((b) => b.addEventListener("click", () => schliesseOverlay()));
   $$(".overlay").forEach((o) =>
     o.addEventListener("keydown", (e) => {
