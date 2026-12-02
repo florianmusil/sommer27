@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261202180000";
-import { BILDER } from "./bilder.js?v=20261202180000";
-import { CONFIG } from "./config.js?v=20261202180000";
-import { animateSpring, project, rubberband } from "./spring.js?v=20261202180000";
+import { ZIELE, WOCHEN } from "./content.js?v=20261202185500";
+import { BILDER } from "./bilder.js?v=20261202185500";
+import { CONFIG } from "./config.js?v=20261202185500";
+import { animateSpring, project } from "./spring.js?v=20261202185500";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -951,7 +951,7 @@ function sheetInhalt(slug) {
       return `<article class="hl${c ? "" : " hl--text"}">
         ${c ? `<figure class="hl__bild">
             <img src="${p}-900.webp" srcset="${p}-900.webp 900w, ${p}-1600.webp 1600w" sizes="(min-width: 760px) 760px, 100vw"
-              width="1600" height="1067" alt="${esc(h.titel)}" loading="lazy" decoding="async">
+              width="1600" height="1067" alt="" loading="lazy" decoding="async">
             <figcaption>${creditZeile(c)}</figcaption>
           </figure>` : ""}
         <div class="hl__text"><h4>${esc(h.titel)}</h4><p>${esc(h.text)}</p></div>
@@ -963,7 +963,7 @@ function sheetInhalt(slug) {
     <header class="s-kopf">
       <div class="s-kopf__bild">
         <img src="img/${slug}/hero-l-1400.webp" srcset="img/${slug}/hero-l-1400.webp 1400w, img/${slug}/hero-l-2400.webp 2400w"
-          sizes="(min-width: 760px) 760px, 100vw" width="1400" height="875" alt="${esc(z.name)}" decoding="async">
+          sizes="(min-width: 760px) 760px, 100vw" width="1400" height="875" alt="${esc(z.name)}" fetchpriority="high" decoding="async">
       </div>
       <div class="s-kopf__text">
         <p class="s-land">${esc(z.land)}</p>
@@ -982,7 +982,7 @@ function sheetInhalt(slug) {
     <ol class="route">${z.route
       .map((r) => `<li><p class="route__ort">${esc(r.ort)} <span>${nachts(r.naechte)}</span></p><p class="route__was">${esc(r.was)}</p></li>`)
       .join("")}</ol>
-    <p class="route__summe">Zusammen ${summe} Nächte. Alles ein Vorschlag, wir passen es gemeinsam an.</p>
+    <p class="route__summe">Insgesamt ${summe} Nächte vor Ort. Alles ein Vorschlag, wir passen es gemeinsam an.</p>
 
     <h3 class="s-kapitel">Gut zu wissen</h3>
     <dl class="wissen">${z.wissen.map((w) => `<div><dt>${esc(w.titel)}</dt><dd>${esc(w.text)}</dd></div>`).join("")}</dl>
@@ -1005,7 +1005,7 @@ function oeffneSheet(slug, trigger) {
   sheet.style.setProperty("--hell", b.farben?.hell || "#ddd");
   scroller.innerHTML = sheetInhalt(slug);
   const weiter = $("[data-sheet-weiter]");
-  weiter.textContent = naechstes ? `Weiter: ${naechstes.kurz}` : "Jetzt eintragen";
+  ($("span", weiter) || weiter).textContent = naechstes ? `Weiter: ${naechstes.kurz}` : "Jetzt eintragen";
   weiter.dataset.ziel = naechstes ? naechstes.slug : "mitmachen";
   zeigeFavoriten();
 
@@ -1069,7 +1069,7 @@ function animiereZu() {
 }
 
 window.addEventListener("popstate", () => {
-  if (!sheet.hidden) animiereZu();
+  if (!sheet.hidden && !zug && !history.state?.sheet) animiereZu();
 });
 
 function zugStart(y, t) {
@@ -1087,7 +1087,7 @@ function zugStart(y, t) {
 
 function zugBewegung(y, t) {
   const roh = zug.sheetStart + (y - zug.start);
-  setzeY(roh < 0 ? -rubberband(-roh, hoehe) : roh);
+  setzeY(Math.max(0, roh));
   zug.proben.push({ y, t });
   while (zug.proben.length > 2 && t - zug.proben[0].t > 100) zug.proben.shift();
 }
@@ -1115,12 +1115,21 @@ function zugEnde() {
 
 function sheetGesten() {
   const griff = $(".sheet__grab");
+  let grabPointerId = null;
   griff.addEventListener("pointerdown", (e) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    grabPointerId = e.pointerId;
     griff.setPointerCapture(e.pointerId);
-    zugStart(e.clientY, e.timeStamp);
+    zugStart(e.clientY, performance.now());
   });
-  griff.addEventListener("pointermove", (e) => zug && zugBewegung(e.clientY, e.timeStamp));
-  const ende = () => zug && zugEnde();
+  griff.addEventListener("pointermove", (e) => {
+    if (zug && e.pointerId === grabPointerId) zugBewegung(e.clientY, performance.now());
+  });
+  const ende = (e) => {
+    if (!zug || e.pointerId !== grabPointerId) return;
+    grabPointerId = null;
+    zugEnde();
+  };
   griff.addEventListener("pointerup", ende);
   griff.addEventListener("pointercancel", ende);
 
@@ -1130,7 +1139,14 @@ function sheetGesten() {
     (e) => {
       if (e.touches.length !== 1) return;
       const t = e.touches[0];
-      beruehrung = { x: t.clientX, y: t.clientY, oben: scroller.scrollTop <= 0, entschieden: false, zieht: false };
+      beruehrung = {
+        id: t.identifier,
+        x: t.clientX,
+        y: t.clientY,
+        oben: scroller.scrollTop <= 0,
+        entschieden: false,
+        zieht: false,
+      };
     },
     { passive: true },
   );
@@ -1138,24 +1154,28 @@ function sheetGesten() {
     "touchmove",
     (e) => {
       if (!beruehrung) return;
-      const t = e.touches[0];
+      const t = [...e.touches].find((x) => x.identifier === beruehrung.id);
+      if (!t) return;
       const dx = t.clientX - beruehrung.x;
       const dy = t.clientY - beruehrung.y;
       if (!beruehrung.entschieden) {
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (beruehrung.oben && dy > 0) e.preventDefault();
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
         beruehrung.entschieden = true;
         beruehrung.zieht = beruehrung.oben && dy > 0 && Math.abs(dy) > Math.abs(dx);
-        if (beruehrung.zieht) zugStart(t.clientY, e.timeStamp);
+        if (beruehrung.zieht) zugStart(t.clientY, performance.now());
       }
       if (beruehrung.zieht) {
         e.preventDefault();
-        zugBewegung(t.clientY, e.timeStamp);
+        zugBewegung(t.clientY, performance.now());
       }
     },
     { passive: false },
   );
-  const touchEnde = () => {
-    if (beruehrung?.zieht && zug) zugEnde();
+  const touchEnde = (e) => {
+    if (!beruehrung) return;
+    if (e.type === "touchend" && [...e.touches].some((x) => x.identifier === beruehrung.id)) return;
+    if (beruehrung.zieht && zug) zugEnde();
     beruehrung = null;
   };
   scroller.addEventListener("touchend", touchEnde);
@@ -1168,12 +1188,19 @@ function sheetGesten() {
     const ziel = e.currentTarget.dataset.ziel;
     schliesseSheet(0, () => {
       const el = document.getElementById(ziel);
-      if (el?.id === "mitmachen") el.scrollTop = 0;
-      el?.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth" });
+      if (!el) return;
+      if (el.id === "mitmachen") el.scrollTop = 0;
+      el.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth" });
+      const zielFokus = el.querySelector(".btn[data-open], h2");
+      if (zielFokus) {
+        if (zielFokus.tagName === "H2" && !zielFokus.hasAttribute("tabindex")) zielFokus.tabIndex = -1;
+        zielFokus.focus({ preventScroll: true });
+      }
     });
   });
 
-  sheet.addEventListener("keydown", (e) => {
+  window.addEventListener("keydown", (e) => {
+    if (sheet.hidden || offenesOverlay) return;
     if (e.key === "Escape") schliesseSheet();
     if (e.key === "Tab") fokusFalle(e, sheet);
   });
@@ -1562,6 +1589,7 @@ window.addEventListener("resize", () => {
 });
 zeigeFavoriten();
 startIntro();
+if (history.state?.sheet) history.replaceState(null, "");
 beobachteAbschnitte();
 sheetGesten();
 overlays();
