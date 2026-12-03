@@ -2474,6 +2474,14 @@ a {
 .fuss p {
   margin: 0;
 }
+.kleingedruckt {
+  max-width: 900px;
+  margin: 8px auto 0;
+  font-size: 0.72rem;
+  line-height: 1.45;
+  color: var(--text-gedaempft);
+  text-wrap: pretty;
+}
 .link {
   min-height: 44px;
   display: inline-flex;
