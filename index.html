@@ -20,9 +20,9 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20261203212000">
+  <link rel="stylesheet" href="css/style.css?v=20261203222003">
   <noscript><style>.deck{overflow-y:auto}.intro,.ziel,.mitmachen{position:relative;visibility:visible}</style></noscript>
-  <script type="module" src="js/app.js?v=20261203212000"></script>
+  <script type="module" src="js/app.js?v=20261203222003"></script>
 </head>
 <body>
   <a class="skip" href="#mitmachen">Direkt zum Eintragen</a>
@@ -203,21 +203,6 @@
                 <label class="namen__chip"><input type="radio" name="nameWahl" value="Ocean"><span class="namen__pill">Ocean</span></label>
                 <label class="namen__chip"><input type="radio" name="nameWahl" value="Paul"><span class="namen__pill">Paul</span></label>
                 <label class="namen__chip"><input type="radio" name="nameWahl" value="Stephan"><span class="namen__pill">Stephan</span></label>
-
-                <label class="namen__chip namen__chip--andere">
-                  <input type="radio" name="nameWahl" value="__andere__">
-                  <span class="namen__pill">
-                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>
-                    <span>Andere</span>
-                  </span>
-                </label>
-              </div>
-
-              <div class="name-andere" id="name-andere" aria-hidden="true">
-                <div class="name-andere__inner">
-                  <label class="zusatz__label" for="name-eigen">Wie heißt du?</label>
-                  <input class="eingabe eingabe--kompakt" id="name-eigen" name="nameEigen" type="text" autocomplete="given-name" placeholder="Vorname oder Spitzname" maxlength="60" disabled>
-                </div>
               </div>
 
               <p class="feld__fehler" id="name-fehler" role="alert" hidden></p>
@@ -232,6 +217,7 @@
 
           <button class="btn btn--abschicken btn--gross" type="submit">Antwort abschicken</button>
           <p class="form__status" role="status" aria-live="polite"></p>
+          <p class="form__datenschutz">Deine Antwort sehen nur Florian und Stephan. Keine Cookies, kein Tracking&nbsp;– dein Gerät merkt sich deine Eingaben nur, damit du sie später ändern kannst.</p>
         </form>
 
         <div class="danke" hidden tabindex="-1">

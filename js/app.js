@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261203212000";
-import { BILDER } from "./bilder.js?v=20261203212000";
-import { CONFIG } from "./config.js?v=20261203212000";
-import { animateSpring, project, rubberband } from "./spring.js?v=20261203212000";
+import { ZIELE, WOCHEN } from "./content.js?v=20261203222003";
+import { BILDER } from "./bilder.js?v=20261203222003";
+import { CONFIG } from "./config.js?v=20261203222003";
+import { animateSpring, project, rubberband } from "./spring.js?v=20261203222003";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -13,8 +13,6 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const normName = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
-const NAMEN = ["Ben", "Benni", "Bernhard", "Cornelius", "Emil", "Florian", "Gustav G.", "Gustl T.", "Luka", "Max", "Ocean", "Paul", "Stephan"];
-const NAME_ANDERE = "__andere__";
 
 const NBSP = "\u00A0";
 const WJ = "\u2060";
@@ -269,13 +267,29 @@ function speichereBasis() {
 /* Bilder                                                              */
 /* ------------------------------------------------------------------ */
 
+// Alle Folien liegen übereinander. Der Browser hält deshalb jedes Bild für sichtbar und würde alle
+// gleichzeitig laden. Darum bekommen spätere Bilder ihre Adresse erst als data-Attribut:
+// aktiviereBilder() lädt sie, sobald ihre Folie in die Nähe kommt oder die Startfotos fertig sind.
 function heroPicture(slug, { eager = false, alt = "" } = {}) {
   const p = `img/${slug}`;
+  const q = eager ? "" : "data-";
   return `<picture>
-    <source media="(min-aspect-ratio: 1/1)" srcset="${p}/hero-l-1400.webp 1400w, ${p}/hero-l-2400.webp 2400w" sizes="100vw">
-    <img src="${p}/hero-p-1080.webp" srcset="${p}/hero-p-720.webp 720w, ${p}/hero-p-1080.webp 1080w" sizes="100vw"
-      width="1080" height="1920" alt="${esc(alt)}" decoding="async" ${eager ? 'fetchpriority="high"' : 'loading="lazy"'}>
+    <source media="(min-aspect-ratio: 1/1)" ${q}srcset="${p}/hero-l-1400.webp 1400w, ${p}/hero-l-2400.webp 2400w" sizes="100vw">
+    <img ${q}src="${p}/hero-p-1080.webp" ${q}srcset="${p}/hero-p-720.webp 720w, ${p}/hero-p-1080.webp 1080w" sizes="100vw"
+      width="1080" height="1920" alt="${esc(alt)}" decoding="async" ${eager ? 'fetchpriority="high"' : ""}>
   </picture>`;
+}
+
+function aktiviereBilder(wurzel) {
+  if (!wurzel) return;
+  $$("[data-srcset]", wurzel).forEach((el) => {
+    el.srcset = el.dataset.srcset;
+    el.removeAttribute("data-srcset");
+  });
+  $$("img[data-src]", wurzel).forEach((el) => {
+    el.src = el.dataset.src;
+    el.removeAttribute("data-src");
+  });
 }
 
 const sichereUrl = (u) => (/^https?:\/\//i.test(u || "") ? u : null);
@@ -299,12 +313,17 @@ function baueIntro() {
   liste.innerHTML = ZIELE.map(
     (z, i) => `<li data-i="${i}"><a href="#${z.slug}">${esc(z.kurz)}</a></li>`,
   ).join("");
-  bg.innerHTML = ZIELE.map(
-    (z, i) => `<picture data-i="${i}">
-      <source media="(min-aspect-ratio: 1/1)" srcset="img/${z.slug}/hero-l-1400.webp">
-      <img src="img/${z.slug}/hero-p-720.webp" alt="" decoding="async" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'}>
-    </picture>`,
-  ).join("");
+  // Dieselben Bilddateien wie auf den Zielfolien (scharf auf Handy und großem Bildschirm, nur einmal
+  // geladen). Nur das erste Foto lädt sofort, die übrigen holt startIntro() der Reihe nach.
+  bg.innerHTML = ZIELE.map((z, i) => {
+    const p = `img/${z.slug}`;
+    const q = i === 0 ? "" : "data-";
+    return `<picture data-i="${i}">
+      <source media="(min-aspect-ratio: 1/1)" ${q}srcset="${p}/hero-l-1400.webp 1400w, ${p}/hero-l-2400.webp 2400w" sizes="100vw">
+      <img ${q}src="${p}/hero-p-1080.webp" ${q}srcset="${p}/hero-p-720.webp 720w, ${p}/hero-p-1080.webp 1080w" sizes="100vw"
+        alt="" decoding="async" ${i === 0 ? 'fetchpriority="high"' : ""}>
+    </picture>`;
+  }).join("");
 }
 
 function baueZiele() {
@@ -395,7 +414,7 @@ function baueFormular() {
     const b = bilderVon(z.slug);
     return `<div class="ziel-kachel" data-fav-karte="${z.slug}" style="--tief:${b.farben?.tief || "#1d2420"}">
       <button class="ziel-kachel__haupt" type="button" data-fav-toggle="${z.slug}" aria-pressed="false">
-        <img class="ziel-kachel__bild" src="img/${z.slug}/hero-l-1400.webp" alt="" width="560" height="350" loading="lazy" decoding="async">
+        <img class="ziel-kachel__bild" data-src="img/${z.slug}/hero-l-1400.webp" alt="" width="560" height="350" decoding="async">
         <span class="ziel-kachel__check" aria-hidden="true">${HERZ}</span>
         <span class="ziel-kachel__unten">
           <span class="ziel-kachel__name">${txt(z.kurz)}</span>
@@ -1028,12 +1047,38 @@ function startIntro() {
   let timer = 0;
   let sichtbar = true;
 
+  // Fotos nacheinander laden: erst wenn eines da ist, kommt das nächste dran. So bremst keines
+  // das erste Bild aus, und jedes ist fertig, bevor es an der Reihe ist.
+  const ladeFoto = (k) => aktiviereBilder(fotos[k]);
+  const ladeKette = (k) => {
+    if (k >= fotos.length) {
+      // Alle Startfotos sind da (dieselben Dateien wie auf den Zielfolien): jetzt den Rest holen.
+      aktiviereBilder(deck);
+      return;
+    }
+    const img = $("img", fotos[k]);
+    const dann = () => ladeKette(k + 1);
+    ladeFoto(k);
+    if (img.complete) dann();
+    else {
+      img.addEventListener("load", dann, { once: true });
+      img.addEventListener("error", dann, { once: true });
+    }
+  };
   const zeige = (n) => {
     i = n;
+    ladeFoto(n);
+    ladeFoto((n + 1) % fotos.length);
     namen.forEach((li, k) => li.classList.toggle("an", k === n));
     fotos.forEach((f, k) => f.classList.toggle("an", k === n));
   };
-  const weiter = () => zeige((i + 1) % ZIELE.length);
+  // Bei langsamer Verbindung lieber kurz beim aktuellen Foto bleiben, als ein leeres zu zeigen.
+  const weiter = () => {
+    const n = (i + 1) % ZIELE.length;
+    const img = $("img", fotos[n]);
+    ladeFoto(n);
+    if (!img || (img.complete && img.naturalWidth)) zeige(n);
+  };
   const starten = () => {
     clearInterval(timer);
     if (!reduceMotion.matches && sichtbar && !document.hidden) timer = setInterval(weiter, 2600);
@@ -1055,6 +1100,7 @@ function startIntro() {
   document.addEventListener("visibilitychange", starten);
   reduceMotion.addEventListener?.("change", starten);
   starten();
+  ladeKette(0);
 
   return (istSichtbar) => {
     sichtbar = istSichtbar;
@@ -1074,20 +1120,33 @@ function deckPager() {
   if (!deck || !abschnitte.length) return;
 
   abschnitte.forEach((el) => el.classList.add("deck-slide"));
+  const letzter = abschnitte.length - 1;
 
+  // aktuellerIdx ist immer die Folie, auf die es hinausläuft. Sie ist sofort aktiv und antippbar,
+  // auch während sie noch einfährt. offset sagt, wie weit sie noch von ihrem Platz entfernt ist.
   let aktuellerIdx = 0;
-  let nachbarIdx = -1;
-  let nachbarDir = 0;
   let offset = 0;
+  let sprung = null; // { von, dir }: Sprung über mehrere Folien, die alte fährt direkt hinaus
   let deckFeder = null;
   let deckZug = null;
   let letzterZugEnde = 0;
   let letzterMitmachenScroll = 0;
 
-  const deckHoehe = () => deck.clientHeight || innerHeight;
+  // Die Höhe wird nur bei Größenänderungen neu gemessen. Mitten in der Bewegung zu messen
+  // zwingt den Browser zu einer kompletten Neuberechnung und ruckelt.
+  let gemesseneHoehe = 0;
+  const messeHoehe = () => {
+    gemesseneHoehe = deck.clientHeight || innerHeight;
+  };
+  const deckHoehe = () => {
+    if (!gemesseneHoehe) messeHoehe();
+    return gemesseneHoehe;
+  };
+  window.addEventListener("resize", messeHoehe);
+  if ("ResizeObserver" in window) new ResizeObserver(messeHoehe).observe(deck);
 
   const vorladen = (idx) => {
-    for (let k = Math.max(0, idx - 1); k <= Math.min(abschnitte.length - 1, idx + 2); k++) {
+    for (let k = Math.max(0, idx - 1); k <= Math.min(letzter, idx + 2); k++) {
       $$("img", abschnitte[k]).forEach((img) => {
         if (img.loading === "lazy") img.loading = "eager";
       });
@@ -1102,21 +1161,20 @@ function deckPager() {
       const n = Number(el.dataset.i);
       root.dataset.ansicht = "ziel";
       punkte.forEach((p, k) => p.classList.toggle("an", k <= n));
-      deckBg = getComputedStyle(el).getPropertyValue("--tief").trim() || "#000000";
-      theme.content = deckBg;
+      deckBg = el.style.getPropertyValue("--tief").trim() || "#000000";
       $$("[data-menu-item]").forEach((li) => li.classList.toggle("ist-aktuell", li.dataset.menuItem === el.dataset.slug));
     } else if (el.classList.contains("mitmachen")) {
       root.dataset.ansicht = "mitmachen";
       deckBg = "#fdf6e7";
-      theme.content = deckBg;
       $$("[data-menu-item].ist-aktuell").forEach((li) => li.classList.remove("ist-aktuell"));
     } else {
       root.dataset.ansicht = "intro";
-      deckBg = "#000000";
-      theme.content = deckBg;
       $$("[data-menu-item].ist-aktuell").forEach((li) => li.classList.remove("ist-aktuell"));
     }
-    deck.style.setProperty("--deck-bg", deckBg);
+    theme.content = deckBg;
+    // Direkt als Farbe, nicht als CSS-Variable: eine Variable am Deck zwingt den Browser,
+    // jede Folie neu zu berechnen, und das ruckelt genau beim Loslassen.
+    deck.style.backgroundColor = deckBg;
     setzeIntroSichtbar(idx === 0);
     vorladen(idx);
   };
@@ -1125,55 +1183,35 @@ function deckPager() {
     aktuellerIdx = idx;
     aktuellerAbschnitt = abschnitte[idx];
     abschnitte.forEach((el, k) => {
-      el.inert = k !== idx;
+      const soll = k !== idx;
+      if (el.inert !== soll) el.inert = soll;
     });
+    // Bilder der Folie und ihrer Nachbarn laden (die Startfolie holt ihre Fotos selbst der Reihe nach).
+    for (let k = Math.max(1, idx - 1); k <= Math.min(letzter, idx + 1); k++) aktiviereBilder(abschnitte[k]);
     aktualisiereChrome(idx);
   };
 
-  const zeichne = (bewegt = false) => {
-    const inBewegung = bewegt || offset !== 0;
-    let dir = 0;
-    let zielNachbar = -1;
-    if (inBewegung) {
-      if (nachbarIdx >= 0 && nachbarIdx !== aktuellerIdx) {
-        zielNachbar = nachbarIdx;
-        dir = nachbarDir;
-      } else {
-        dir = offset < 0 ? 1 : offset > 0 ? -1 : 0;
-        if (dir !== 0) {
-          const cand = aktuellerIdx + dir;
-          if (cand >= 0 && cand < abschnitte.length) zielNachbar = cand;
-        }
-      }
-    }
-
+  const zeichne = () => {
+    const h = deckHoehe();
+    const ruht = offset === 0 && !sprung;
     abschnitte.forEach((el, k) => {
-      if (!inBewegung) {
-        el.classList.remove("ist-bewegt");
-        if (k === aktuellerIdx) {
-          el.classList.add("ist-aktiv");
-          el.classList.remove("ist-nah");
-          el.style.transform = "";
-        } else if (k === aktuellerIdx - 1 || k === aktuellerIdx + 1) {
-          el.classList.remove("ist-aktiv");
-          el.classList.add("ist-nah");
-          el.style.transform = k < aktuellerIdx ? "translate3d(0, -100%, 0)" : "translate3d(0, 100%, 0)";
-        } else {
-          el.classList.remove("ist-aktiv", "ist-nah");
-          el.style.transform = "";
-        }
-      } else if (k === aktuellerIdx) {
-        el.classList.add("ist-aktiv", "ist-bewegt");
-        el.classList.remove("ist-nah");
-        el.style.transform = `translate3d(0, ${offset}px, 0)`;
-      } else if (k === zielNachbar) {
-        el.classList.remove("ist-aktiv");
-        el.classList.add("ist-nah", "ist-bewegt");
-        el.style.transform = `translate3d(0, calc(${dir * 100}% + ${offset}px), 0)`;
-      } else {
+      const rel = k - aktuellerIdx;
+      let y = null;
+      if (k === aktuellerIdx) y = offset;
+      else if (sprung) {
+        if (k === sprung.von) y = offset - sprung.dir * h;
+      } else if (Math.abs(rel) === 1 || Math.abs(rel * h + offset) < h) y = rel * h + offset;
+
+      if (y === null) {
         el.classList.remove("ist-aktiv", "ist-nah", "ist-bewegt");
         el.style.transform = "";
+        return;
       }
+      el.classList.toggle("ist-aktiv", k === aktuellerIdx);
+      el.classList.toggle("ist-nah", k !== aktuellerIdx);
+      el.classList.toggle("ist-bewegt", !ruht);
+      if (ruht) el.style.transform = k === aktuellerIdx ? "" : `translate3d(0, ${rel * 100}%, 0)`;
+      else el.style.transform = `translate3d(0, ${y}px, 0)`;
     });
   };
 
@@ -1186,43 +1224,51 @@ function deckPager() {
     zielFokus.focus({ preventScroll: true });
   };
 
-  const animiereZu = (zielOffset, zielIdx, velocity = 0, response = 0.34, fokus = false) => {
+  const stoppeFeder = () => {
     deckFeder?.stop();
-    aktualisiereChrome(zielIdx);
+    deckFeder = null;
+  };
 
-    const abschliessen = () => {
-      deckFeder = null;
-      offset = 0;
-      nachbarIdx = -1;
-      nachbarDir = 0;
-      setzeAktiv(zielIdx);
-      zeichne(false);
-      if (fokus) fokusNachWechsel(abschnitte[zielIdx]);
-    };
+  const kommeAn = (fokus = false) => {
+    stoppeFeder();
+    offset = 0;
+    sprung = null;
+    zeichne();
+    if (fokus) fokusNachWechsel(abschnitte[aktuellerIdx]);
+  };
 
-    if (reduceMotion.matches) {
-      abschliessen();
+  // Lässt die aktuelle Folie von dort, wo sie gerade ist, auf ihren Platz einfahren.
+  const fahreEin = (velocity = 0, response = 0.34, fokus = false) => {
+    stoppeFeder();
+    if (reduceMotion.matches || (offset === 0 && !sprung)) {
+      kommeAn(fokus);
       return;
     }
-
-    const v = Math.max(-3800, Math.min(3800, velocity));
     deckFeder = animateSpring({
       from: offset,
-      to: zielOffset,
-      velocity: v,
+      to: 0,
+      velocity: Math.max(-3800, Math.min(3800, velocity)),
       response,
       damping: 1,
       onUpdate: (y) => {
         offset = y;
-        zeichne(true);
+        zeichne();
       },
-      onDone: abschliessen,
+      onDone: () => kommeAn(fokus),
     });
+  };
+
+  // Macht die Nachbarfolie zur aktuellen, ohne dass sich am Bild etwas ändert.
+  const wechsleZuNachbar = (zielIdx) => {
+    const dir = zielIdx > aktuellerIdx ? 1 : -1;
+    if (zielIdx === letzter && mitmachen) mitmachen.scrollTop = 0;
+    offset += dir * deckHoehe();
+    setzeAktiv(zielIdx);
   };
 
   const resolveIdx = (zielOderIdx) => {
     if (typeof zielOderIdx === "number") {
-      return zielOderIdx >= 0 && zielOderIdx < abschnitte.length ? zielOderIdx : -1;
+      return zielOderIdx >= 0 && zielOderIdx <= letzter ? zielOderIdx : -1;
     }
     const el = typeof zielOderIdx === "string" ? document.querySelector(zielOderIdx.startsWith("#") ? zielOderIdx : `#${zielOderIdx}`) : zielOderIdx;
     return el ? abschnitte.indexOf(el) : -1;
@@ -1230,28 +1276,42 @@ function deckPager() {
 
   geheZuAbschnitt = (zielOderIdx, { animiert = true, fokus = false } = {}) => {
     const zielIdx = resolveIdx(zielOderIdx);
-    if (zielIdx < 0) return;
+    if (zielIdx < 0 || deckZug?.zieht) return;
+    const sofort = !animiert || reduceMotion.matches;
 
-    deckFeder?.stop();
-    deckFeder = null;
-    if (zielIdx === abschnitte.length - 1 && mitmachen) mitmachen.scrollTop = 0;
-
-    if (zielIdx === aktuellerIdx || !animiert || reduceMotion.matches) {
-      offset = 0;
-      nachbarIdx = -1;
-      nachbarDir = 0;
-      setzeAktiv(zielIdx);
-      zeichne(false);
-      if (fokus) fokusNachWechsel(abschnitte[zielIdx]);
+    if (zielIdx === aktuellerIdx) {
+      // Schon dort oder gerade auf dem Weg dorthin: nicht neu starten.
+      if (sofort) kommeAn(fokus);
+      else if (!deckFeder) fahreEin(0, 0.34, fokus);
       return;
     }
 
-    nachbarIdx = zielIdx;
-    nachbarDir = zielIdx > aktuellerIdx ? 1 : -1;
-    offset = 0;
-    vorladen(zielIdx);
-    zeichne(true);
-    animiereZu(-nachbarDir * deckHoehe(), zielIdx, 0, 0.36, fokus);
+    if (sofort) {
+      if (zielIdx === letzter && mitmachen) mitmachen.scrollTop = 0;
+      setzeAktiv(zielIdx);
+      kommeAn(fokus);
+      return;
+    }
+
+    if (Math.abs(zielIdx - aktuellerIdx) === 1 && !sprung) {
+      // Nachbarfolie: läuft schon eine Bewegung, wird sie mit ihrem Schwung fortgesetzt.
+      if (Math.abs(offset) >= deckHoehe() * 1.5) return;
+      const v = deckFeder ? deckFeder.velocity : 0;
+      wechsleZuNachbar(zielIdx);
+      zeichne();
+      fahreEin(v, 0.36, fokus);
+      return;
+    }
+
+    // Sprung über mehrere Folien: die alte fährt direkt hinaus, die neue direkt herein.
+    const dir = zielIdx > aktuellerIdx ? 1 : -1;
+    stoppeFeder();
+    sprung = { von: aktuellerIdx, dir };
+    if (zielIdx === letzter && mitmachen) mitmachen.scrollTop = 0;
+    offset = dir * deckHoehe();
+    setzeAktiv(zielIdx);
+    zeichne();
+    fahreEin(0, 0.36, fokus);
   };
 
   /* Touch-Gesten */
@@ -1260,36 +1320,21 @@ function deckPager() {
     (e) => {
       if (!sheet.hidden || offenesOverlay || e.touches.length !== 1) return;
       const t = e.touches[0];
-      const aufMitmachen = aktuellerIdx === abschnitte.length - 1;
+      const aufMitmachen = aktuellerIdx === letzter;
       if (aufMitmachen && e.target.closest("input, textarea, select, [contenteditable]")) return;
 
-      let warInBewegung = false;
-      if (deckFeder) {
-        deckFeder.stop();
-        deckFeder = null;
-        const h = deckHoehe();
-        if (nachbarIdx >= 0 && Math.abs(offset) > h * 0.5) {
-          offset = offset + nachbarDir * h;
-          setzeAktiv(nachbarIdx);
-          nachbarIdx = -1;
-          nachbarDir = 0;
-        } else if (nachbarIdx >= 0 && Math.abs(nachbarIdx - aktuellerIdx) === 1) {
-          nachbarIdx = -1;
-          nachbarDir = 0;
-        }
-        warInBewegung = Math.abs(offset) > 12;
-      }
-
+      // Eine laufende Bewegung wird hier noch nicht angehalten. Ein Tipp soll die Folie nicht
+      // festhalten; gegriffen wird erst, wenn der Finger wirklich zieht.
       deckZug = {
         id: t.identifier,
         startX: t.clientX,
         startY: t.clientY,
-        startOffset: offset,
-        aufMitmachen: aktuellerIdx === abschnitte.length - 1,
+        startOffset: 0,
+        aufMitmachen,
         oben: (mitmachen?.scrollTop || 0) <= 0,
-        entschieden: warInBewegung,
-        zieht: warInBewegung,
-        proben: [{ y: t.clientY, t: performance.now() }],
+        entschieden: false,
+        zieht: false,
+        proben: [],
       };
     },
     { passive: true },
@@ -1306,10 +1351,10 @@ function deckPager() {
 
       if (!deckZug.entschieden) {
         if (deckZug.aufMitmachen) {
-          if (deckZug.oben && dy > 0) e.preventDefault();
+          if (deckZug.oben && dy > 0 && e.cancelable) e.preventDefault();
           if (!deckZug.oben || dy < -4) {
+            // Das Formular scrollt selbst, auch wenn es gerade erst einfährt.
             deckZug.entschieden = true;
-            deckZug.zieht = false;
             return;
           }
         }
@@ -1317,18 +1362,26 @@ function deckPager() {
         deckZug.entschieden = true;
         deckZug.zieht = Math.abs(dy) > Math.abs(dx) && (!deckZug.aufMitmachen || (deckZug.oben && dy > 0));
         if (!deckZug.zieht) return;
+
+        // Greifen: die Bewegung dort übernehmen, wo die Folie gerade ist.
+        stoppeFeder();
+        if (sprung) {
+          sprung = null;
+          offset = 0;
+        }
+        deckZug.startOffset = offset;
         deckZug.startY = t.clientY;
         deckZug.proben = [{ y: t.clientY, t: performance.now() }];
       }
 
       if (!deckZug.zieht) return;
-      e.preventDefault();
+      if (e.cancelable) e.preventDefault();
 
       const h = deckHoehe();
       const roh = deckZug.startOffset + (t.clientY - deckZug.startY);
       if (aktuellerIdx === 0 && roh > 0) {
         offset = rubberband(roh, h, 0.35);
-      } else if (aktuellerIdx === abschnitte.length - 1 && roh < 0) {
+      } else if (aktuellerIdx === letzter && roh < 0) {
         offset = 0;
       } else {
         offset = Math.max(-h, Math.min(h, roh));
@@ -1337,7 +1390,7 @@ function deckPager() {
       const jetzt = performance.now();
       deckZug.proben.push({ y: t.clientY, t: jetzt });
       while (deckZug.proben.length > 2 && jetzt - deckZug.proben[0].t > 100) deckZug.proben.shift();
-      zeichne(true);
+      zeichne();
     },
     { passive: false },
   );
@@ -1347,19 +1400,9 @@ function deckPager() {
     if (e.type === "touchend" && [...e.touches].some((x) => x.identifier === deckZug.id)) return;
     const z = deckZug;
     deckZug = null;
+    if (!z.zieht) return;
 
     const h = deckHoehe();
-    if (!z.zieht) {
-      if (offset !== 0) {
-        if (nachbarIdx >= 0 && Math.abs(offset) > h * 0.5) {
-          animiereZu(-nachbarDir * h, nachbarIdx, 0, 0.32);
-        } else {
-          animiereZu(0, aktuellerIdx, 0, 0.32);
-        }
-      }
-      return;
-    }
-
     letzterZugEnde = performance.now();
     let v = 0;
     const proben = z.proben;
@@ -1370,23 +1413,29 @@ function deckPager() {
       if (letzterZugEnde - letzte.t <= 80 && dt > 0) v = (letzte.y - erste.y) / dt;
     }
 
-    const dir = offset < 0 ? 1 : offset > 0 ? -1 : 0;
-    const zielIdx = aktuellerIdx + dir;
-    if (dir !== 0 && zielIdx >= 0 && zielIdx < abschnitte.length) {
-      const gegenFlick = dir === 1 ? v > 180 : v < -180;
-      const weitGenug = Math.abs(offset) > h * (reduceMotion.matches ? 0.25 : 0.18);
-      const flick = !reduceMotion.matches && ((dir === 1 && v < -320) || (dir === -1 && v > 320)) && Math.abs(offset) > 16;
-      const proj = !reduceMotion.matches && Math.abs(offset + project(v, 0.996)) > h * 0.35;
-      if (!gegenFlick && (weitGenug || flick || proj)) {
-        if (zielIdx === abschnitte.length - 1 && mitmachen) mitmachen.scrollTop = 0;
-        nachbarIdx = zielIdx;
-        nachbarDir = dir;
-        animiereZu(-dir * h, zielIdx, v, 0.34);
-        return;
-      }
+    // Wohin? Ein Wurf entscheidet über die Richtung, sonst die Lage der Folie.
+    const ruhig = reduceMotion.matches;
+    let dir = 0;
+    if (!ruhig && v < -320) {
+      dir = offset < -16 ? 1 : 0;
+    } else if (!ruhig && v > 320) {
+      dir = offset > 16 ? -1 : 0;
+    } else if (offset !== 0) {
+      const seite = offset < 0 ? 1 : -1;
+      const gegenFlick = seite === 1 ? v > 180 : v < -180;
+      const weitGenug = Math.abs(offset) > h * (ruhig ? 0.25 : 0.18);
+      const proj = !ruhig && Math.abs(offset + project(v, 0.996)) > h * 0.35;
+      if (!gegenFlick && (weitGenug || proj)) dir = seite;
     }
 
-    animiereZu(0, aktuellerIdx, v, 0.32);
+    const zielIdx = aktuellerIdx + dir;
+    if (dir !== 0 && zielIdx >= 0 && zielIdx <= letzter) {
+      wechsleZuNachbar(zielIdx);
+      zeichne();
+      fahreEin(v, 0.34);
+    } else {
+      fahreEin(v, 0.32);
+    }
   };
 
   deck.addEventListener("touchend", beendeDeckZug);
@@ -1403,7 +1452,7 @@ function deckPager() {
     true,
   );
 
-  /* Wheel / Trackpad mit Peak-and-Decay-Sperre */
+  /* Mausrad und Trackpad: eine Geste blättert genau eine Folie */
   mitmachen?.addEventListener(
     "scroll",
     () => {
@@ -1418,6 +1467,7 @@ function deckPager() {
   let wheelLockTime = 0;
   let wheelLastEvent = 0;
   let wheelLastAbs = 0;
+  let gesteObenBegonnen = true;
 
   deck.addEventListener(
     "wheel",
@@ -1430,55 +1480,70 @@ function deckPager() {
       else if (e.deltaMode === 2) dy *= deckHoehe();
       if (!dy) return;
 
-      if (aktuellerIdx === abschnitte.length - 1 && mitmachen) {
-        if (dy > 0 || mitmachen.scrollTop > 0 || performance.now() - letzterMitmachenScroll < 250) {
-          wheelAcc = 0;
-          return;
-        }
-      }
-
-      e.preventDefault();
       const jetzt = performance.now();
       const absDy = Math.abs(dy);
       const dir = dy > 0 ? 1 : -1;
       const pause = jetzt - wheelLastEvent;
       wheelLastEvent = jetzt;
+      const neueGeste = pause > 140;
+      const aufMitmachen = aktuellerIdx === letzter && !!mitmachen;
+      if (neueGeste) gesteObenBegonnen = !aufMitmachen || mitmachen.scrollTop <= 0;
 
+      // Nach dem Blättern gehört der Rest derselben Geste (Nachlauf des Trackpads, schnelle Rasten)
+      // noch dazu. Er blättert nicht weiter und scrollt auch nicht ins Formular hinein.
       if (wheelLockDir !== 0) {
-        const pausiert = pause > 140;
-        const richtungswechsel = dir !== wheelLockDir && absDy >= 4;
         const seitLock = jetzt - wheelLockTime;
-        const neuerPeak = seitLock > 240 && absDy > wheelLastAbs * 1.8 && absDy >= 18;
-        const mausRaster = seitLock > 200 && absDy >= 80;
-        if (pausiert || richtungswechsel || neuerPeak || mausRaster) {
+        const richtungswechsel = dir !== wheelLockDir && absDy >= 4;
+        const neuerSchwung = seitLock > 240 && absDy > wheelLastAbs * 1.8 && absDy >= 18;
+        const weiterdrehen = seitLock > 380 && absDy >= 80 && absDy >= wheelLastAbs;
+        if (neueGeste || richtungswechsel || neuerSchwung || weiterdrehen) {
           wheelLockDir = 0;
           wheelAcc = 0;
         } else {
+          wheelLastAbs = absDy;
+          e.preventDefault();
+          return;
+        }
+      }
+
+      if (aufMitmachen) {
+        const formularScrollt =
+          dy > 0 || mitmachen.scrollTop > 0 || !gesteObenBegonnen || jetzt - letzterMitmachenScroll < 250;
+        if (formularScrollt) {
+          wheelAcc = 0;
           wheelLastAbs = absDy;
           return;
         }
       }
 
-      if (pause > 140 || dir !== wheelDir) wheelAcc = 0;
+      e.preventDefault();
+      if (neueGeste || dir !== wheelDir) wheelAcc = 0;
       wheelDir = dir;
       wheelAcc += dy;
       wheelLastAbs = absDy;
 
       if (Math.abs(wheelAcc) >= 45) {
-        const zielIdx = aktuellerIdx + dir;
         wheelLockDir = dir;
         wheelLockTime = jetzt;
         wheelAcc = 0;
-        if (zielIdx >= 0 && zielIdx < abschnitte.length) {
-          geheZuAbschnitt(zielIdx, { animiert: true });
-        }
+        geheZuAbschnitt(aktuellerIdx + dir, { animiert: true });
       }
     },
     { passive: false },
   );
 
+  // Das Deck selbst darf nie verrutschen, auch wenn der Browser von sich aus zu einem Sprungziel
+  // oder einem fokussierten Element scrollen will.
+  deck.addEventListener(
+    "scroll",
+    () => {
+      if (deck.scrollTop || deck.scrollLeft) deck.scrollTo(0, 0);
+    },
+    { passive: true },
+  );
+
   setzeAktiv(0);
-  zeichne(false);
+  zeichne();
   if (location.hash) geheZuAbschnitt(location.hash, { animiert: false });
   window.addEventListener("hashchange", () => {
     if (location.hash) geheZuAbschnitt(location.hash, { animiert: true });
@@ -1920,8 +1985,6 @@ function formular() {
   const status = $(".form__status");
   const knopf = $('button[type="submit"]', form);
   const namenListe = $("#namen-liste");
-  const nameAndereBox = $("#name-andere");
-  const nameEigen = $("#name-eigen");
   const nameFehler = $("#name-fehler");
   const nameRadios = $$('input[name="nameWahl"]', form);
   let sendet = false;
@@ -1930,22 +1993,8 @@ function formular() {
   const vorlage = entwurf || gespeichert;
 
   const holeNameWahl = () => $('input[name="nameWahl"]:checked', form)?.value || "";
-  const holeAktuellenName = () => {
-    const wahl = holeNameWahl();
-    return wahl === NAME_ANDERE ? nameEigen.value.trim() : wahl;
-  };
-  const aktualisiereAndereFeld = ({ fokus = false } = {}) => {
-    const istAndere = holeNameWahl() === NAME_ANDERE;
-    nameAndereBox.classList.toggle("ist-offen", istAndere);
-    nameAndereBox.setAttribute("aria-hidden", String(!istAndere));
-    nameEigen.disabled = !istAndere;
-    nameEigen.required = istAndere;
-    if (istAndere && fokus) nameEigen.focus();
-  };
   const loescheNameFehler = () => {
     namenListe.classList.remove("ist-ungueltig");
-    nameEigen.removeAttribute("aria-invalid");
-    nameEigen.setAttribute("aria-describedby", "name-hinweis");
     nameFehler.hidden = true;
   };
   const aktualisiereSubmitLabel = () => {
@@ -1954,28 +2003,15 @@ function formular() {
   };
 
   if (vorlage) {
-    if (vorlage.nameWahl === NAME_ANDERE) {
-      const radio = nameRadios.find((r) => r.value === NAME_ANDERE);
-      if (radio) radio.checked = true;
-      nameEigen.value = vorlage.nameEigen ?? vorlage.name ?? "";
-    } else if (vorlage.nameWahl) {
-      const normWahl = normName(vorlage.nameWahl);
-      const radio = nameRadios.find((r) => normName(r.value) === normWahl);
-      if (radio) radio.checked = true;
-      if (vorlage.nameEigen) nameEigen.value = vorlage.nameEigen;
-    } else if (vorlage.name) {
-      const normAlt = normName(vorlage.name);
-      const listenTreffer = NAMEN.find((n) => normName(n) === normAlt);
-      if (listenTreffer) {
-        const radio = nameRadios.find((r) => r.value === listenTreffer);
-        if (radio) radio.checked = true;
-      } else {
-        const radio = nameRadios.find((r) => r.value === NAME_ANDERE);
-        if (radio) radio.checked = true;
-        nameEigen.value = vorlage.name;
+    // Nur Namen aus der Liste. Ein früher frei eingetippter Name wird nicht vorausgewählt.
+    for (const alt of [vorlage.nameWahl, vorlage.name]) {
+      const norm = alt ? normName(alt) : "";
+      const radio = norm ? nameRadios.find((r) => normName(r.value) === norm) : null;
+      if (radio) {
+        radio.checked = true;
+        break;
       }
     }
-    aktualisiereAndereFeld({ fokus: false });
 
     form.zielNotiz.value = vorlage.zielNotiz || "";
     form.zeitNotiz.value = vorlage.zeitNotiz || "";
@@ -1993,8 +2029,7 @@ function formular() {
     const nameWahl = holeNameWahl();
     store.set("entwurf", {
       nameWahl,
-      nameEigen: nameEigen.value,
-      name: holeAktuellenName(),
+      name: nameWahl,
       zielNotiz: form.zielNotiz.value,
       zeitNotiz: form.zeitNotiz.value,
       dauerNotiz: form.dauerNotiz.value,
@@ -2005,10 +2040,7 @@ function formular() {
   };
   form.addEventListener("input", sichereEntwurf);
   form.addEventListener("change", (e) => {
-    if (e.target.name === "nameWahl") {
-      loescheNameFehler();
-      aktualisiereAndereFeld({ fokus: true });
-    }
+    if (e.target.name === "nameWahl") loescheNameFehler();
     sichereEntwurf();
     if (e.target.name === "dauer" && e.target.value === "kommt drauf an" && !form.dauerNotiz.value) {
       form.dauerNotiz.focus();
@@ -2025,15 +2057,13 @@ function formular() {
     if (haupt) toggleFavorit(haupt.dataset.favToggle, haupt);
   });
 
-  nameEigen.addEventListener("input", loescheNameFehler);
-
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (sendet) return;
 
     const nameWahl = holeNameWahl();
     if (!nameWahl) {
-      nameFehler.textContent = "Wähl bitte kurz deinen Namen aus – oder tipp auf „Andere“.";
+      nameFehler.textContent = "Wähl bitte kurz deinen Namen aus.";
       nameFehler.hidden = false;
       namenListe.classList.add("ist-ungueltig");
       namenListe.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "center" });
@@ -2041,16 +2071,7 @@ function formular() {
       return;
     }
 
-    const name = holeAktuellenName();
-    if (!name) {
-      nameFehler.textContent = "Trag bitte kurz deinen Namen ein, damit wir die Antwort zuordnen können.";
-      nameFehler.hidden = false;
-      nameEigen.setAttribute("aria-invalid", "true");
-      nameEigen.setAttribute("aria-describedby", "name-fehler name-hinweis");
-      nameEigen.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "center" });
-      nameEigen.focus({ preventScroll: true });
-      return;
-    }
+    const name = nameWahl;
 
     const wochenIds = berechneWochenKompatibel();
     const favSlugs = ZIELE.filter((z) => favoriten.has(z.slug)).map((z) => z.slug);
@@ -2088,7 +2109,7 @@ function formular() {
       geraeteId,
       einreichungId: neueId(),
       name,
-      auswahlArt: nameWahl === NAME_ANDERE ? "andere" : "liste",
+      auswahlArt: "liste",
       clientZeit: lokaleIsoZeit(),
       clientZeitzone: Intl.DateTimeFormat?.().resolvedOptions?.().timeZone || "",
       geraetKurz: ermittleGeraetKurz(),
@@ -2207,6 +2228,7 @@ async function sende(antwort) {
 function tastaturScroll() {
   const mitmachen = $(".mitmachen");
   const abschnitte = () => $$(".intro, .ziel, .mitmachen");
+  let letzterTastenSchritt = 0;
   window.addEventListener("keydown", (e) => {
     if (!sheet.hidden || offenesOverlay) return;
     if (e.target.closest("input, textarea, select, [contenteditable]")) return;
@@ -2246,7 +2268,11 @@ function tastaturScroll() {
       : -1;
     if (zielIdx < 0 || zielIdx === idx) return;
     e.preventDefault();
-    geheZuAbschnitt(liste[zielIdx], { animiert });
+    // Gehaltene Taste: nicht mit der Tastenwiederholung durch alle Folien rasen.
+    const jetzt = performance.now();
+    if (e.repeat && jetzt - letzterTastenSchritt < 260) return;
+    letzterTastenSchritt = jetzt;
+    geheZuAbschnitt(liste[zielIdx], { animiert: !reduceMotion.matches });
   });
 }
 

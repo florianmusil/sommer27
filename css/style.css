@@ -357,6 +357,7 @@ a {
   position: fixed;
   inset: 0;
   overflow: hidden;
+  overflow: clip;
   overscroll-behavior: none;
   background: var(--deck-bg, #000);
 }
@@ -2319,47 +2320,6 @@ a {
   outline-offset: 2px;
 }
 
-.namen__chip--andere .namen__pill {
-  background: rgba(255, 255, 255, 0.58);
-  border: 1.5px dashed rgba(13, 110, 122, 0.44);
-  color: var(--ozean);
-  box-shadow: none;
-}
-@media (hover: hover) and (pointer: fine) {
-  .namen__chip--andere:hover input:not(:checked) + .namen__pill {
-    background: var(--ozean-hell);
-    border-color: var(--ozean);
-    color: #0b5863;
-  }
-}
-.namen__chip--andere input:checked + .namen__pill {
-  background: var(--ozean);
-  border: 1.5px solid var(--ozean);
-  color: #fff;
-  box-shadow: 0 3px 10px rgba(13, 110, 122, 0.22);
-}
-
-.name-andere {
-  display: grid;
-  grid-template-rows: 0fr;
-  opacity: 0;
-  margin-top: 0;
-  transition:
-    grid-template-rows 220ms var(--ease-out),
-    opacity 180ms var(--ease-out),
-    margin-top 220ms var(--ease-out);
-}
-.name-andere.ist-offen {
-  grid-template-rows: 1fr;
-  opacity: 1;
-  margin-top: 14px;
-}
-.name-andere__inner {
-  overflow: hidden;
-  padding: 4px;
-  margin: -4px;
-}
-
 .feld__warnung {
   margin: 14px 0 0;
   padding: 10px 0 0;
@@ -2450,6 +2410,14 @@ a {
   font-size: 0.94rem;
   font-weight: 620;
   color: var(--ozean-dunkel);
+}
+.form__datenschutz {
+  margin: 6px 0 0;
+  max-width: 60ch;
+  font-size: 0.82rem;
+  line-height: 1.48;
+  color: var(--text-gedaempft);
+  text-wrap: pretty;
 }
 .btn[disabled] {
   opacity: 0.6;
@@ -3061,8 +3029,7 @@ a {
   .tag[data-status="ok"] { border-color: #8f5700; }
   .tag[data-status="nein"] { border-color: #821b1b; }
   .tag[data-wahl]:not([data-wahl-anker]) { border-color: #0d2630; }
-  .namen__pill,
-  .namen__chip--andere .namen__pill {
+  .namen__pill {
     border-color: var(--ozean-dunkel);
   }
   .kal-dock {
@@ -3094,9 +3061,6 @@ a {
   .namen__pill {
     transition-property: opacity, background-color, border-color, color;
     transition-duration: 140ms;
-  }
-  .name-andere {
-    transition: opacity 140ms ease;
   }
   .kal-dock {
     animation: none;
