@@ -20,8 +20,8 @@
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
   <link rel="icon" href="img/icon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="css/style.css?v=20261202200500">
-  <script type="module" src="js/app.js?v=20261202200500"></script>
+  <link rel="stylesheet" href="css/style.css?v=20261203192500">
+  <script type="module" src="js/app.js?v=20261203192500"></script>
 </head>
 <body>
   <a class="skip" href="#mitmachen">Direkt zum Eintragen</a>
@@ -185,12 +185,43 @@
           </fieldset>
 
           <div class="feld feld--abschnitt feld--person">
-            <div class="feld__zeile">
-              <label class="feld__titel" for="name">Dein Name</label>
-              <input class="eingabe" id="name" name="name" type="text" autocomplete="given-name" aria-describedby="name-hinweis" placeholder="Vorname reicht" maxlength="60" required>
-              <p class="feld__hinweis" id="name-hinweis">Wenn du später etwas änderst, einfach denselben Namen nutzen&nbsp;– wir aktualisieren deinen Eintrag.</p>
-              <p class="feld__fehler" id="name-fehler" role="alert" hidden>Trag bitte kurz deinen Namen ein, damit wir die Antwort zuordnen können.</p>
-            </div>
+            <fieldset class="feld__zeile feld__zeile--name" id="name-gruppe" aria-describedby="name-hinweis">
+              <legend class="feld__titel">Dein Name</legend>
+
+              <div class="namen" id="namen-liste">
+                <label class="namen__chip"><input type="radio" name="nameWahl" value="Ben"><span class="namen__pill">Ben</span></label>
+                <label class="namen__chip"><input type="radio" name="nameWahl" value="Benni"><span class="namen__pill">Benni</span></label>
+                <label class="namen__chip"><input type="radio" name="nameWahl" value="Bernhard"><span class="namen__pill">Bernhard</span></label>
+                <label class="namen__chip"><input type="radio" name="nameWahl" value="Cornelius"><span class="namen__pill">Cornelius</span></label>
+                <label class="namen__chip"><input type="radio" name="nameWahl" value="Emil"><span class="namen__pill">Emil</span></label>
+                <label class="namen__chip"><input type="radio" name="nameWahl" value="Florian"><span class="namen__pill">Florian</span></label>
+                <label class="namen__chip"><input type="radio" name="nameWahl" value="Gustav G."><span class="namen__pill">Gustav&nbsp;G.</span></label>
+                <label class="namen__chip"><input type="radio" name="nameWahl" value="Gustl T."><span class="namen__pill">Gustl&nbsp;T.</span></label>
+                <label class="namen__chip"><input type="radio" name="nameWahl" value="Luka"><span class="namen__pill">Luka</span></label>
+                <label class="namen__chip"><input type="radio" name="nameWahl" value="Max"><span class="namen__pill">Max</span></label>
+                <label class="namen__chip"><input type="radio" name="nameWahl" value="Ocean"><span class="namen__pill">Ocean</span></label>
+                <label class="namen__chip"><input type="radio" name="nameWahl" value="Paul"><span class="namen__pill">Paul</span></label>
+                <label class="namen__chip"><input type="radio" name="nameWahl" value="Stephan"><span class="namen__pill">Stephan</span></label>
+
+                <label class="namen__chip namen__chip--andere">
+                  <input type="radio" name="nameWahl" value="__andere__">
+                  <span class="namen__pill">
+                    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3.5v9M3.5 8h9"/></svg>
+                    <span>Andere</span>
+                  </span>
+                </label>
+              </div>
+
+              <div class="name-andere" id="name-andere" aria-hidden="true">
+                <div class="name-andere__inner">
+                  <label class="zusatz__label" for="name-eigen">Wie heißt du?</label>
+                  <input class="eingabe eingabe--kompakt" id="name-eigen" name="nameEigen" type="text" autocomplete="given-name" placeholder="Vorname oder Spitzname" maxlength="60" disabled>
+                </div>
+              </div>
+
+              <p class="feld__fehler" id="name-fehler" role="alert" hidden></p>
+              <p class="feld__warnung" id="name-hinweis"><strong>Wichtig:</strong> Wähl bitte deinen eigenen Namen&nbsp;– nur korrekte Eingaben werden gewertet. Wer einen falschen Namen auswählt, wird bei Datum und Ziel nicht berücksichtigt. Änderungen kannst du auf diesem Gerät jederzeit nachtragen.</p>
+            </fieldset>
 
             <div class="feld__zeile">
               <label class="feld__titel" for="kommentar">Sonst noch was? <span class="optional">optional</span></label>

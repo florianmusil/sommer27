@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261202200500";
-import { BILDER } from "./bilder.js?v=20261202200500";
-import { CONFIG } from "./config.js?v=20261202200500";
-import { animateSpring, project } from "./spring.js?v=20261202200500";
+import { ZIELE, WOCHEN } from "./content.js?v=20261203192500";
+import { BILDER } from "./bilder.js?v=20261203192500";
+import { CONFIG } from "./config.js?v=20261203192500";
+import { animateSpring, project } from "./spring.js?v=20261203192500";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -11,6 +11,8 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const esc = (s) =>
   String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const normName = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, " ");
+const NAMEN = ["Ben", "Benni", "Bernhard", "Cornelius", "Emil", "Florian", "Gustav G.", "Gustl T.", "Luka", "Max", "Ocean", "Paul", "Stephan"];
+const NAME_ANDERE = "__andere__";
 
 const NBSP = "\u00A0";
 const WJ = "\u2060";
@@ -114,6 +116,15 @@ const TAG_MAP = new Map(ALLE_TAGE.map((t) => [t.iso, t]));
 /* ------------------------------------------------------------------ */
 
 const store = {
+  aktiv: (() => {
+    try {
+      localStorage.setItem("sommer27:_t", "1");
+      localStorage.removeItem("sommer27:_t");
+      return true;
+    } catch {
+      return false;
+    }
+  })(),
   get(key, fallback) {
     try {
       const v = localStorage.getItem("sommer27:" + key);
@@ -130,6 +141,82 @@ const store = {
     }
   },
 };
+
+let sitzungsGeraeteId = null;
+
+function holeGeraeteId() {
+  if (sitzungsGeraeteId) return sitzungsGeraeteId;
+  let id = store.get("geraeteId", null);
+  if (!id) {
+    id = neueId();
+    store.set("geraeteId", id);
+  }
+  sitzungsGeraeteId = id;
+  return id;
+}
+
+function ladeAntwortIds() {
+  const map = store.get("antwortIds", null);
+  if (map && typeof map === "object" && !Array.isArray(map)) return { ...map };
+  const migriert = {};
+  const altId = store.get("id", null);
+  const altName = store.get("idName", null) || (store.get("antwort", null)?.name ? normName(store.get("antwort", null).name) : null);
+  if (altId && altName) {
+    migriert[altName] = altId;
+    store.set("antwortIds", migriert);
+  }
+  return migriert;
+}
+
+function speichereAntwortIds(map) {
+  store.set("antwortIds", map);
+}
+
+function lokaleIsoZeit() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  const off = -d.getTimezoneOffset();
+  const sign = off >= 0 ? "+" : "-";
+  const abs = Math.abs(off);
+  return (
+    `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` +
+    `T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}` +
+    `${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
+  );
+}
+
+function ermittleGeraetKurz() {
+  const ua = navigator.userAgent || "";
+  const os = /iPhone/i.test(ua)
+    ? "iPhone"
+    : /iPad/i.test(ua)
+      ? "iPad"
+      : /Android/i.test(ua)
+        ? "Android"
+        : /Macintosh|Mac OS/i.test(ua)
+          ? "Mac"
+          : /Windows/i.test(ua)
+            ? "Windows"
+            : /Linux/i.test(ua)
+              ? "Linux"
+              : "Gerät";
+  const app = /WhatsApp/i.test(ua)
+    ? "WhatsApp"
+    : /Instagram/i.test(ua)
+      ? "Instagram"
+      : /FBAN|FBAV/i.test(ua)
+        ? "Facebook"
+        : /Edg/i.test(ua)
+          ? "Edge"
+          : /Firefox|FxiOS/i.test(ua)
+            ? "Firefox"
+            : /Chrome|CriOS/i.test(ua)
+              ? "Chrome"
+              : /Safari/i.test(ua)
+                ? "Safari"
+                : "Browser";
+  return `${os} · ${app} · ${Math.round(innerWidth)}×${Math.round(innerHeight)}`;
+}
 
 const favoriten = new Set(store.get("favoriten", []).filter((s) => zielVon(s)));
 let topFavorit = store.get("topFavorit", null);
@@ -1445,15 +1532,64 @@ function formular() {
   const danke = $(".danke");
   const status = $(".form__status");
   const knopf = $('button[type="submit"]', form);
-  let laufendeId = store.get("id", null);
+  const namenListe = $("#namen-liste");
+  const nameAndereBox = $("#name-andere");
+  const nameEigen = $("#name-eigen");
+  const nameFehler = $("#name-fehler");
+  const nameRadios = $$('input[name="nameWahl"]', form);
   let sendet = false;
   const gespeichert = store.get("antwort", null);
-  let laufendeIdName = store.get("idName", null) || (gespeichert?.name ? normName(gespeichert.name) : null);
   const entwurf = store.get("entwurf", null);
   const vorlage = entwurf || gespeichert;
 
+  const holeNameWahl = () => $('input[name="nameWahl"]:checked', form)?.value || "";
+  const holeAktuellenName = () => {
+    const wahl = holeNameWahl();
+    return wahl === NAME_ANDERE ? nameEigen.value.trim() : wahl;
+  };
+  const aktualisiereAndereFeld = ({ fokus = false } = {}) => {
+    const istAndere = holeNameWahl() === NAME_ANDERE;
+    nameAndereBox.classList.toggle("ist-offen", istAndere);
+    nameAndereBox.setAttribute("aria-hidden", String(!istAndere));
+    nameEigen.disabled = !istAndere;
+    nameEigen.required = istAndere;
+    if (istAndere && fokus) nameEigen.focus();
+  };
+  const loescheNameFehler = () => {
+    namenListe.classList.remove("ist-ungueltig");
+    nameEigen.removeAttribute("aria-invalid");
+    nameEigen.setAttribute("aria-describedby", "name-hinweis");
+    nameFehler.hidden = true;
+  };
+  const aktualisiereSubmitLabel = () => {
+    const alt = store.get("antwort", null);
+    knopf.textContent = alt?.gesendet ? "Änderungen speichern" : "Antwort abschicken";
+  };
+
   if (vorlage) {
-    form.name.value = vorlage.name || "";
+    if (vorlage.nameWahl === NAME_ANDERE) {
+      const radio = nameRadios.find((r) => r.value === NAME_ANDERE);
+      if (radio) radio.checked = true;
+      nameEigen.value = vorlage.nameEigen ?? vorlage.name ?? "";
+    } else if (vorlage.nameWahl) {
+      const normWahl = normName(vorlage.nameWahl);
+      const radio = nameRadios.find((r) => normName(r.value) === normWahl);
+      if (radio) radio.checked = true;
+      if (vorlage.nameEigen) nameEigen.value = vorlage.nameEigen;
+    } else if (vorlage.name) {
+      const normAlt = normName(vorlage.name);
+      const listenTreffer = NAMEN.find((n) => normName(n) === normAlt);
+      if (listenTreffer) {
+        const radio = nameRadios.find((r) => r.value === listenTreffer);
+        if (radio) radio.checked = true;
+      } else {
+        const radio = nameRadios.find((r) => r.value === NAME_ANDERE);
+        if (radio) radio.checked = true;
+        nameEigen.value = vorlage.name;
+      }
+    }
+    aktualisiereAndereFeld({ fokus: false });
+
     form.zielNotiz.value = vorlage.zielNotiz || "";
     form.zeitNotiz.value = vorlage.zeitNotiz || "";
     form.dauerNotiz.value = vorlage.dauerNotiz || "";
@@ -1461,13 +1597,17 @@ function formular() {
     const gespeicherteDauerWahl = vorlage.dauerWahl ?? vorlage.dauer ?? "";
     $$('input[name="dauer"]', form).forEach((i) => (i.checked = i.value === gespeicherteDauerWahl));
     aktualisiereKalenderFazit();
+    aktualisiereSubmitLabel();
     if (gespeichert?.gesendet) zeigeDanke(gespeichert);
   }
 
   const sichereEntwurf = () => {
     const wahl = $('input[name="dauer"]:checked', form)?.value || "";
+    const nameWahl = holeNameWahl();
     store.set("entwurf", {
-      name: form.name.value,
+      nameWahl,
+      nameEigen: nameEigen.value,
+      name: holeAktuellenName(),
       zielNotiz: form.zielNotiz.value,
       zeitNotiz: form.zeitNotiz.value,
       dauerNotiz: form.dauerNotiz.value,
@@ -1478,6 +1618,10 @@ function formular() {
   };
   form.addEventListener("input", sichereEntwurf);
   form.addEventListener("change", (e) => {
+    if (e.target.name === "nameWahl") {
+      loescheNameFehler();
+      aktualisiereAndereFeld({ fokus: true });
+    }
     sichereEntwurf();
     if (e.target.name === "dauer" && e.target.value === "kommt drauf an" && !form.dauerNotiz.value) {
       form.dauerNotiz.focus();
@@ -1494,22 +1638,30 @@ function formular() {
     if (haupt) toggleFavorit(haupt.dataset.favToggle, haupt);
   });
 
-  form.name.addEventListener("input", () => {
-    form.name.removeAttribute("aria-invalid");
-    form.name.setAttribute("aria-describedby", "name-hinweis");
-    $("#name-fehler").hidden = true;
-  });
+  nameEigen.addEventListener("input", loescheNameFehler);
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (sendet) return;
-    const name = form.name.value.trim();
+
+    const nameWahl = holeNameWahl();
+    if (!nameWahl) {
+      nameFehler.textContent = "Wähl bitte kurz deinen Namen aus – oder tipp auf „Andere“.";
+      nameFehler.hidden = false;
+      namenListe.classList.add("ist-ungueltig");
+      namenListe.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "center" });
+      nameRadios[0]?.focus({ preventScroll: true });
+      return;
+    }
+
+    const name = holeAktuellenName();
     if (!name) {
-      form.name.setAttribute("aria-invalid", "true");
-      form.name.setAttribute("aria-describedby", "name-fehler name-hinweis");
-      $("#name-fehler").hidden = false;
-      form.name.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "center" });
-      form.name.focus({ preventScroll: true });
+      nameFehler.textContent = "Trag bitte kurz deinen Namen ein, damit wir die Antwort zuordnen können.";
+      nameFehler.hidden = false;
+      nameEigen.setAttribute("aria-invalid", "true");
+      nameEigen.setAttribute("aria-describedby", "name-fehler name-hinweis");
+      nameEigen.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "center" });
+      nameEigen.focus({ preventScroll: true });
       return;
     }
 
@@ -1537,13 +1689,24 @@ function formular() {
       .filter(Boolean)
       .join(" | ");
 
+    const geraeteId = holeGeraeteId();
     const aktuellerNameNorm = normName(name);
-    if (!laufendeId || (laufendeIdName && laufendeIdName !== aktuellerNameNorm)) {
-      laufendeId = neueId();
-    }
+    const antwortIds = ladeAntwortIds();
+    const antwortId = antwortIds[aktuellerNameNorm] || neueId();
+    const sendeNr = Number(store.get("sendeNr", 0)) + 1;
+
     const antwort = {
-      id: laufendeId,
+      id: antwortId,
+      antwortId,
+      geraeteId,
+      einreichungId: neueId(),
       name,
+      auswahlArt: nameWahl === NAME_ANDERE ? "andere" : "liste",
+      clientZeit: lokaleIsoZeit(),
+      clientZeitzone: Intl.DateTimeFormat?.().resolvedOptions?.().timeZone || "",
+      geraetKurz: ermittleGeraetKurz(),
+      geraetSendeNr: sendeNr,
+      storageAktiv: store.aktiv,
       topFavorit: topFavorit ? zielVon(topFavorit)?.kurz || "" : "",
       favoriten: favSlugs.map((s) => zielVon(s)?.kurz).filter(Boolean),
       zielNotiz,
@@ -1558,7 +1721,8 @@ function formular() {
       kommentar,
       alleNotizen: sammelNotiz,
     };
-    store.set("antwort", { ...antwort, gesendet: false });
+    const warGesendet = Boolean(store.get("antwort", null)?.gesendet);
+    store.set("antwort", { ...antwort, nameWahl, gesendet: warGesendet });
     sichereEntwurf();
 
     if (!CONFIG.endpoint) {
@@ -1573,10 +1737,12 @@ function formular() {
     status.textContent = "";
     try {
       await sende(antwort);
-      laufendeIdName = aktuellerNameNorm;
-      store.set("id", antwort.id);
-      store.set("idName", laufendeIdName);
-      const fertig = { ...antwort, gesendet: true };
+      antwortIds[aktuellerNameNorm] = antwortId;
+      speichereAntwortIds(antwortIds);
+      store.set("id", antwortId);
+      store.set("idName", aktuellerNameNorm);
+      store.set("sendeNr", sendeNr);
+      const fertig = { ...antwort, nameWahl, gesendet: true };
       store.set("antwort", fertig);
       zeigeDanke(fertig);
     } catch {
@@ -1584,7 +1750,7 @@ function formular() {
     } finally {
       sendet = false;
       knopf.disabled = false;
-      knopf.textContent = "Antwort abschicken";
+      aktualisiereSubmitLabel();
     }
   });
 
@@ -1593,7 +1759,10 @@ function formular() {
     if (gespeichertAlt) store.set("antwort", { ...gespeichertAlt, gesendet: false });
     danke.hidden = true;
     form.hidden = false;
-    form.name.focus();
+    knopf.textContent = "Änderungen speichern";
+    $("#mitmachen").scrollTo({ top: 0, behavior: reduceMotion.matches ? "auto" : "smooth" });
+    form.setAttribute("tabindex", "-1");
+    form.focus({ preventScroll: true });
   });
 
   function zeigeDanke(daten) {
