@@ -65,8 +65,11 @@ Google Sheet schreibt. Das Sheet sehen nur wir zwei. Das Skript selbst liegt nic
 
 **Datenschutz.** Keine Cookies, kein Tracking, keine fremden Schriften oder Skripte. Der Browser
 merkt sich Entwurf, Favoriten und die abgeschickte Antwort lokal auf dem Gerät, damit man sie später
-ändern kann. Die einzige Verbindung nach außen ist das Abschicken des Formulars. Suchmaschinen
-sollen die Seite nicht aufnehmen (`noindex`).
+ändern kann. Die einzige Verbindung nach außen ist das Abschicken des Formulars. Dabei gehen neben
+der Antwort auch die Art des Geräts (zum Beispiel „iPhone · Safari“), eine zufällige Gerätekennung
+und die Uhrzeit mit, damit doppelte Einträge und Einträge unter fremdem Namen auffallen. Der Hinweis
+auf die Geräteart steht klein beim Formular. Suchmaschinen sollen die Seite nicht aufnehmen
+(`noindex`).
 
 ## Fotos
 
