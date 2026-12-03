@@ -213,75 +213,75 @@ export const BILDER = {
    "hell": "#d7e1c1"
   }
  },
- "island": {
+ "usa": {
   "bilder": {
-   "jokulsarlon": {
-    "titel": "Jökulsárlón, Iceland, 20240719 1143 2545.jpg",
-    "autor": "Jakub Hałun",
+   "skyline": {
+    "titel": "View from Top of The Rock, Rockefeller Center20.jpg",
+    "autor": "dconvertini",
+    "lizenz": "CC BY-SA 2.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/2.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File%3AView_from_Top_of_The_Rock%2C_Rockefeller_Center20.jpg"
+   },
+   "brooklyn": {
+    "titel": "2024-06-15 09 55 03 View from the pedestrian walkway of the Brooklyn Bridge northwestward towards the Manhattan tower in Manhattan, New York City, New York.jpg",
+    "autor": "Famartin",
+    "lizenz": "CC BY-SA 4.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File%3A2024-06-15_09_55_03_View_from_the_pedestrian_walkway_of_the_Brooklyn_Bridge_northwestward_towards_the_Manhattan_tower_in_Manhattan%2C_New_York_City%2C_New_York.jpg"
+   },
+   "freiheitsstatue": {
+    "titel": "Statue of Liberty, NY.jpg",
+    "autor": "William Warby",
+    "lizenz": "CC BY 2.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by/2.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File%3AStatue_of_Liberty%2C_NY.jpg"
+   },
+   "coney": {
+    "titel": "2008-05-17 Coney Island, Long Island 048 Coney Island, Boardwalk, Astroland (2677993879).jpg",
+    "autor": "Allie_Caulfield from Germany",
+    "lizenz": "CC BY 2.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by/2.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File%3A2008-05-17_Coney_Island%2C_Long_Island_048_Coney_Island%2C_Boardwalk%2C_Astroland_%282677993879%29.jpg"
+   },
+   "baseball": {
+    "titel": "Toronto Blue Jays at Boston Red Sox night game at Fenway Park on May 2, 2023 (53928588125).jpg",
+    "autor": "Scott Edmunds",
+    "lizenz": "CC BY 2.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by/2.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File%3AToronto_Blue_Jays_at_Boston_Red_Sox_night_game_at_Fenway_Park_on_May_2%2C_2023_%2853928588125%29.jpg"
+   },
+   "washington": {
+    "titel": "Washington Monument and Reflecting Pool viewed from Lincoln Memorial.jpg",
+    "autor": "APK",
     "lizenz": "CC BY 4.0",
     "lizenz_url": "https://creativecommons.org/licenses/by/4.0",
-    "quelle": "https://commons.wikimedia.org/wiki/File:J%C3%B6kuls%C3%A1rl%C3%B3n,_Iceland,_20240719_1143_2545.jpg"
+    "quelle": "https://commons.wikimedia.org/wiki/File%3AWashington_Monument_and_Reflecting_Pool_viewed_from_Lincoln_Memorial.jpg"
    },
-   "seljalandsfoss": {
-    "titel": "Skógafoss Waterfall, Iceland, 20240720 1318 2975.jpg",
-    "autor": "Jakub Hałun",
-    "lizenz": "CC BY 4.0",
-    "lizenz_url": "https://creativecommons.org/licenses/by/4.0",
-    "quelle": "https://commons.wikimedia.org/wiki/File:Sk%C3%B3gafoss_Waterfall,_Iceland,_20240720_1318_2975.jpg"
+   "boston": {
+    "titel": "ISH WC Boston4.jpg",
+    "autor": "Ian Howard",
+    "lizenz": "CC BY 2.5",
+    "lizenz_url": "https://creativecommons.org/licenses/by/2.5",
+    "quelle": "https://commons.wikimedia.org/wiki/File%3AISH_WC_Boston4.jpg"
    },
-   "landmannalaugar": {
-    "titel": "Landmannalaugar, Iceland 04.jpg",
-    "autor": "Michal Klajban",
-    "lizenz": "CC BY-SA 4.0",
-    "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
-    "quelle": "https://commons.wikimedia.org/wiki/File:Landmannalaugar,_Iceland_04.jpg"
-   },
-   "laugavegur": {
-    "titel": "View on Landmannalaugar area from Laugavegur 2012 panoramic 2.jpg",
-    "autor": "Borvan53",
-    "lizenz": "CC BY-SA 4.0",
-    "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
-    "quelle": "https://commons.wikimedia.org/wiki/File:View_on_Landmannalaugar_area_from_Laugavegur_2012_panoramic_2.jpg"
-   },
-   "strokkur": {
-    "titel": "Strokkur, Área geotérmica de Geysir, Suðurland, Islandia, 2014-08-16, DD 086.JPG",
-    "autor": "Diego Delso",
-    "lizenz": "CC BY-SA 4.0",
-    "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
-    "quelle": "https://commons.wikimedia.org/wiki/File:Strokkur,_%C3%81rea_geot%C3%A9rmica_de_Geysir,_Su%C3%B0urland,_Islandia,_2014-08-16,_DD_086.JPG"
-   },
-   "gletscher": {
-    "titel": "Iceland, Glacier at Skaftafetl.JPG",
-    "autor": "Eriks Zelenka",
-    "lizenz": "CC BY-SA 3.0",
-    "lizenz_url": "https://creativecommons.org/licenses/by-sa/3.0",
-    "quelle": "https://commons.wikimedia.org/wiki/File:Iceland,_Glacier_at_Skaftafetl.JPG"
-   },
-   "myvatn": {
-    "titel": "Námafjall in summer 2009 (2).jpg",
-    "autor": "Chmee2/Valtameri",
+   "capecod": {
+    "titel": "Humpback stellwagen edit.jpg",
+    "autor": "Whit Welles Wwelles14",
     "lizenz": "CC BY 3.0",
     "lizenz_url": "https://creativecommons.org/licenses/by/3.0",
-    "quelle": "https://commons.wikimedia.org/wiki/File:N%C3%A1mafjall_in_summer_2009_(2).jpg"
-   },
-   "wale": {
-    "titel": "Whale watching in Húsavík (may 2013).jpg",
-    "autor": "Okras",
-    "lizenz": "CC BY-SA 3.0",
-    "lizenz_url": "https://creativecommons.org/licenses/by-sa/3.0",
-    "quelle": "https://commons.wikimedia.org/wiki/File:Whale_watching_in_H%C3%BAsav%C3%ADk_(may_2013).jpg"
+    "quelle": "https://commons.wikimedia.org/wiki/File%3AHumpback_stellwagen_edit.jpg"
    }
   },
   "hero": {
-   "titel": "Seljalandsfoss Waterfall, Iceland, 20240720 1501 3097.jpg",
-   "autor": "Jakub Hałun",
-   "lizenz": "CC BY 4.0",
-   "lizenz_url": "https://creativecommons.org/licenses/by/4.0",
-   "quelle": "https://commons.wikimedia.org/wiki/File:Seljalandsfoss_Waterfall,_Iceland,_20240720_1501_3097.jpg"
+   "titel": "Brooklyn Bridge, Downtown Manhattan, and One World Trade Center, blue hour (20222411585).jpg",
+   "autor": "John Cunniff from New York, NY, USA",
+   "lizenz": "CC BY 2.0",
+   "lizenz_url": "https://creativecommons.org/licenses/by/2.0",
+   "quelle": "https://commons.wikimedia.org/wiki/File%3ABrooklyn_Bridge%2C_Downtown_Manhattan%2C_and_One_World_Trade_Center%2C_blue_hour_%2820222411585%29.jpg"
   },
   "farben": {
-   "tief": "#15191e",
-   "hell": "#c1cee1"
+   "tief": "#171824",
+   "hell": "#cdd0e4"
   }
  },
  "suedkorea": {
@@ -334,13 +334,6 @@ export const BILDER = {
     "lizenz": "CC BY-SA 4.0",
     "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
     "quelle": "https://commons.wikimedia.org/wiki/File:Seoraksan_National_Park_panorama_3.jpg"
-   },
-   "mud": {
-    "titel": "Boryeong Mud Festival 2008.jpg",
-    "autor": "Stinkie Pinkie",
-    "lizenz": "CC BY 2.0",
-    "lizenz_url": "https://creativecommons.org/licenses/by/2.0",
-    "quelle": "https://commons.wikimedia.org/wiki/File:Boryeong_Mud_Festival_2008.jpg"
    }
   },
   "hero": {
@@ -569,6 +562,13 @@ export const BILDER = {
     "lizenz": "CC BY-SA 3.0",
     "lizenz_url": "https://creativecommons.org/licenses/by-sa/3.0",
     "quelle": "https://commons.wikimedia.org/wiki/File:Shilin_Yunnan_China_Shilin-Stone-Forest-02.jpg"
+   },
+   "erhai": {
+    "titel": "大理洱海及苍山 05.jpg",
+    "autor": "Kcx36",
+    "lizenz": "CC BY-SA 4.0",
+    "lizenz_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "quelle": "https://commons.wikimedia.org/wiki/File%3A%E5%A4%A7%E7%90%86%E6%B4%B1%E6%B5%B7%E5%8F%8A%E8%8B%8D%E5%B1%B1_05.jpg"
    },
    "lijiang": {
     "titel": "Lijiang Yunnan Heritage-shops-in-old-town-01.jpg",

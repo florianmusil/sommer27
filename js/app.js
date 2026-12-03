@@ -1,11 +1,13 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261203192500";
-import { BILDER } from "./bilder.js?v=20261203192500";
-import { CONFIG } from "./config.js?v=20261203192500";
-import { animateSpring, project } from "./spring.js?v=20261203192500";
+import { ZIELE, WOCHEN } from "./content.js?v=20261203201000";
+import { BILDER } from "./bilder.js?v=20261203201000";
+import { CONFIG } from "./config.js?v=20261203201000";
+import { animateSpring, project } from "./spring.js?v=20261203201000";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
 const root = document.documentElement;
+const deck = $(".deck");
+let aktuellerAbschnitt = null;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const esc = (s) =>
@@ -430,7 +432,7 @@ function baueFormular() {
 
 // Jeder Name füllt die Zeile: kurze Namen werden riesig, lange passen gerade hinein.
 function passeNamenAn() {
-  const max = Math.min(innerHeight * 0.21, innerWidth > 900 ? 220 : 170);
+  const max = Math.min((deck?.clientHeight || innerHeight) * 0.21, innerWidth > 900 ? 220 : 170);
   const namen = $$(".ziel__name");
   for (const h of namen) h.style.fontSize = "100px";
   const groessen = namen.map((h) => {
@@ -1050,7 +1052,7 @@ function startIntro() {
   new IntersectionObserver(([e]) => {
     sichtbar = e.isIntersecting;
     starten();
-  }, { threshold: 0.3 }).observe($(".intro"));
+  }, { root: deck, threshold: 0.3 }).observe($(".intro"));
   document.addEventListener("visibilitychange", starten);
   reduceMotion.addEventListener?.("change", starten);
   starten();
@@ -1068,6 +1070,7 @@ function beobachteAbschnitte() {
       for (const e of eintraege) {
         if (!e.isIntersecting) continue;
         const el = e.target;
+        aktuellerAbschnitt = el;
         if (el.classList.contains("ziel")) {
           const n = Number(el.dataset.i);
           root.dataset.ansicht = "ziel";
@@ -1085,9 +1088,19 @@ function beobachteAbschnitte() {
         }
       }
     },
-    { rootMargin: "-50% 0px -50% 0px", threshold: 0 },
+    { root: deck, rootMargin: "-49% 0px -49% 0px", threshold: 0 },
   );
   $$(".intro, .ziel, .mitmachen").forEach((s) => io.observe(s));
+
+  if (typeof ResizeObserver !== "undefined" && deck) {
+    let letzteHoehe = deck.clientHeight;
+    new ResizeObserver(() => {
+      const h = deck.clientHeight;
+      if (!h || h === letzteHoehe) return;
+      letzteHoehe = h;
+      if (aktuellerAbschnitt) deck.scrollTop = aktuellerAbschnitt.offsetTop;
+    }).observe(deck);
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -1819,25 +1832,48 @@ async function sende(antwort) {
 
 function tastaturScroll() {
   const mitmachen = $(".mitmachen");
+  const abschnitte = () => $$(".intro, .ziel, .mitmachen");
   window.addEventListener("keydown", (e) => {
-    if (root.dataset.ansicht !== "mitmachen" || !sheet.hidden || offenesOverlay) return;
+    if (!sheet.hidden || offenesOverlay) return;
     if (e.target.closest("input, textarea, select, [contenteditable]")) return;
     if (e.key === " " && e.target.closest('button, a[href], [role="radio"], [role="button"]')) return;
-    const schritt =
-      e.key === "ArrowDown" ? 90
-      : e.key === "ArrowUp" ? -90
-      : e.key === "PageDown" || (e.key === " " && !e.shiftKey) ? mitmachen.clientHeight * 0.8
-      : e.key === "PageUp" || (e.key === " " && e.shiftKey) ? -mitmachen.clientHeight * 0.8
-      : e.key === "End" ? mitmachen.scrollHeight
-      : e.key === "Home" ? -mitmachen.scrollTop
-      : 0;
-    if (!schritt) return;
-    if (e.key !== "Home" && e.key !== "End") {
-      if (schritt < 0 && mitmachen.scrollTop <= 0) return; // Oben angekommen: zurück zu Australien scrollen lassen.
-      if (schritt > 0 && mitmachen.scrollTop + mitmachen.clientHeight >= mitmachen.scrollHeight - 1) return;
+
+    const behavior = reduceMotion.matches || e.repeat ? "auto" : "smooth";
+
+    if (root.dataset.ansicht === "mitmachen") {
+      const schritt =
+        e.key === "ArrowDown" ? 90
+        : e.key === "ArrowUp" ? -90
+        : e.key === "PageDown" || (e.key === " " && !e.shiftKey) ? mitmachen.clientHeight * 0.8
+        : e.key === "PageUp" || (e.key === " " && e.shiftKey) ? -mitmachen.clientHeight * 0.8
+        : e.key === "End" ? mitmachen.scrollHeight
+        : e.key === "Home" ? -mitmachen.scrollTop
+        : 0;
+      if (!schritt) return;
+      if (schritt < 0 && e.key !== "Home" && mitmachen.scrollTop <= 0) {
+        e.preventDefault();
+        const liste = abschnitte();
+        liste[liste.length - 2]?.scrollIntoView({ behavior, block: "start" });
+        return;
+      }
+      if (schritt > 0 && e.key !== "End" && mitmachen.scrollTop + mitmachen.clientHeight >= mitmachen.scrollHeight - 1) return;
+      e.preventDefault();
+      mitmachen.scrollBy({ top: schritt, behavior });
+      return;
     }
+
+    const liste = abschnitte();
+    const idx = Math.max(0, liste.indexOf(aktuellerAbschnitt));
+    const zielIdx =
+      e.key === "ArrowDown" || e.key === "PageDown" || (e.key === " " && !e.shiftKey) ? Math.min(liste.length - 1, idx + 1)
+      : e.key === "ArrowUp" || e.key === "PageUp" || (e.key === " " && e.shiftKey) ? Math.max(0, idx - 1)
+      : e.key === "Home" ? 0
+      : e.key === "End" ? liste.length - 1
+      : -1;
+    if (zielIdx < 0 || zielIdx === idx) return;
     e.preventDefault();
-    mitmachen.scrollBy({ top: schritt, behavior: reduceMotion.matches || e.repeat ? "auto" : "smooth" });
+    if (liste[zielIdx].id === "mitmachen") liste[zielIdx].scrollTop = 0;
+    liste[zielIdx].scrollIntoView({ behavior, block: "start" });
   });
 }
 
@@ -1882,6 +1918,12 @@ zeigeFavoriten();
 startIntro();
 if (history.state?.sheet) history.replaceState(null, "");
 beobachteAbschnitte();
+if (location.hash) {
+  const startZiel = document.querySelector(location.hash);
+  if (startZiel && deck?.contains(startZiel)) {
+    startZiel.scrollIntoView({ behavior: "auto", block: "start" });
+  }
+}
 sheetGesten();
 overlays();
 formular();
