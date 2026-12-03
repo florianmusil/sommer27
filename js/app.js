@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261203210000";
-import { BILDER } from "./bilder.js?v=20261203210000";
-import { CONFIG } from "./config.js?v=20261203210000";
-import { animateSpring, project, rubberband } from "./spring.js?v=20261203210000";
+import { ZIELE, WOCHEN } from "./content.js?v=20261203212000";
+import { BILDER } from "./bilder.js?v=20261203212000";
+import { CONFIG } from "./config.js?v=20261203212000";
+import { animateSpring, project, rubberband } from "./spring.js?v=20261203212000";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
