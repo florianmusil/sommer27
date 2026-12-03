@@ -356,11 +356,9 @@ a {
 .deck {
   position: fixed;
   inset: 0;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scroll-snap-type: y mandatory;
-  -webkit-overflow-scrolling: touch;
-  background: #000;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--deck-bg, #000);
 }
 
 .ziele {
@@ -368,12 +366,37 @@ a {
 }
 
 .intro,
-.ziel {
-  position: relative;
+.ziel,
+.mitmachen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
   height: 100%;
+}
+
+.intro,
+.ziel {
   overflow: hidden;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
+  touch-action: pan-x pinch-zoom;
+}
+
+.deck-slide {
+  visibility: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+.deck-slide.ist-aktiv {
+  visibility: visible;
+  pointer-events: auto;
+  z-index: 2;
+}
+.deck-slide.ist-nah {
+  visibility: visible;
+  pointer-events: none;
+  z-index: 1;
+}
+.deck-slide.ist-bewegt {
+  will-change: transform;
 }
 
 /* ---------- Intro ---------- */
@@ -1089,13 +1112,11 @@ a {
   --kal-wahl-anker: #0d2630;
   --kal-wahl-band: #d4edf0;
   --kal-wahl-band-rand: rgba(13, 110, 122, 0.28);
-  position: relative;
-  height: 100%;
   overflow-y: auto;
   scrollbar-gutter: stable;
-  overscroll-behavior-y: auto;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y pinch-zoom;
   scrollbar-width: thin;
   scrollbar-color: rgba(13, 38, 48, 0.28) #fdf6e7;
   background:
@@ -3054,8 +3075,7 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html,
-  .deck {
+  html {
     scroll-behavior: auto;
   }
   .intro__bg picture {

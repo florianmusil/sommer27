@@ -1,7 +1,7 @@
-import { ZIELE, WOCHEN } from "./content.js?v=20261203204000";
-import { BILDER } from "./bilder.js?v=20261203204000";
-import { CONFIG } from "./config.js?v=20261203204000";
-import { animateSpring, project } from "./spring.js?v=20261203204000";
+import { ZIELE, WOCHEN } from "./content.js?v=20261203210000";
+import { BILDER } from "./bilder.js?v=20261203210000";
+import { CONFIG } from "./config.js?v=20261203210000";
+import { animateSpring, project, rubberband } from "./spring.js?v=20261203210000";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const $$ = (sel, el = document) => [...el.querySelectorAll(sel)];
@@ -1018,6 +1018,9 @@ function richteKalenderEin() {
 /* Intro: Namen und Fotos wechseln sich ab                             */
 /* ------------------------------------------------------------------ */
 
+let setzeIntroSichtbar = () => {};
+let geheZuAbschnitt = () => {};
+
 function startIntro() {
   const namen = $$(".intro__list li");
   const fotos = $$(".intro__bg picture");
@@ -1049,58 +1052,437 @@ function startIntro() {
     });
     li.querySelector("a").addEventListener("focus", () => zeige(k));
   });
-  new IntersectionObserver(([e]) => {
-    sichtbar = e.isIntersecting;
-    starten();
-  }, { root: deck, threshold: 0.3 }).observe($(".intro"));
   document.addEventListener("visibilitychange", starten);
   reduceMotion.addEventListener?.("change", starten);
   starten();
+
+  return (istSichtbar) => {
+    sichtbar = istSichtbar;
+    starten();
+  };
 }
 
 /* ------------------------------------------------------------------ */
-/* Fortschritt und Theme je nach sichtbarem Abschnitt                  */
+/* Vertikaler Feder-Pager (.deck) statt nativem Scroll-Snap            */
 /* ------------------------------------------------------------------ */
 
-function beobachteAbschnitte() {
+function deckPager() {
+  const abschnitte = $$(".intro, .ziel, .mitmachen");
+  const mitmachen = $(".mitmachen");
   const theme = $('meta[name="theme-color"]');
   const punkte = $$(".progress li");
-  const io = new IntersectionObserver(
-    (eintraege) => {
-      for (const e of eintraege) {
-        if (!e.isIntersecting) continue;
-        const el = e.target;
-        aktuellerAbschnitt = el;
-        if (el.classList.contains("ziel")) {
-          const n = Number(el.dataset.i);
-          root.dataset.ansicht = "ziel";
-          punkte.forEach((p, k) => p.classList.toggle("an", k <= n));
-          theme.content = getComputedStyle(el).getPropertyValue("--tief").trim() || "#000";
-          $$("[data-menu-item]").forEach((li) => li.classList.toggle("ist-aktuell", li.dataset.menuItem === el.dataset.slug));
-        } else if (el.classList.contains("mitmachen")) {
-          root.dataset.ansicht = "mitmachen";
-          theme.content = "#fdf6e7";
-          $$("[data-menu-item].ist-aktuell").forEach((li) => li.classList.remove("ist-aktuell"));
+  if (!deck || !abschnitte.length) return;
+
+  abschnitte.forEach((el) => el.classList.add("deck-slide"));
+
+  let aktuellerIdx = 0;
+  let nachbarIdx = -1;
+  let nachbarDir = 0;
+  let offset = 0;
+  let deckFeder = null;
+  let deckZug = null;
+  let letzterZugEnde = 0;
+  let letzterMitmachenScroll = 0;
+
+  const deckHoehe = () => deck.clientHeight || innerHeight;
+
+  const vorladen = (idx) => {
+    for (let k = Math.max(0, idx - 1); k <= Math.min(abschnitte.length - 1, idx + 2); k++) {
+      $$("img", abschnitte[k]).forEach((img) => {
+        if (img.loading === "lazy") img.loading = "eager";
+      });
+    }
+  };
+
+  const aktualisiereChrome = (idx) => {
+    const el = abschnitte[idx];
+    if (!el) return;
+    let deckBg = "#000000";
+    if (el.classList.contains("ziel")) {
+      const n = Number(el.dataset.i);
+      root.dataset.ansicht = "ziel";
+      punkte.forEach((p, k) => p.classList.toggle("an", k <= n));
+      deckBg = getComputedStyle(el).getPropertyValue("--tief").trim() || "#000000";
+      theme.content = deckBg;
+      $$("[data-menu-item]").forEach((li) => li.classList.toggle("ist-aktuell", li.dataset.menuItem === el.dataset.slug));
+    } else if (el.classList.contains("mitmachen")) {
+      root.dataset.ansicht = "mitmachen";
+      deckBg = "#fdf6e7";
+      theme.content = deckBg;
+      $$("[data-menu-item].ist-aktuell").forEach((li) => li.classList.remove("ist-aktuell"));
+    } else {
+      root.dataset.ansicht = "intro";
+      deckBg = "#000000";
+      theme.content = deckBg;
+      $$("[data-menu-item].ist-aktuell").forEach((li) => li.classList.remove("ist-aktuell"));
+    }
+    deck.style.setProperty("--deck-bg", deckBg);
+    setzeIntroSichtbar(idx === 0);
+    vorladen(idx);
+  };
+
+  const setzeAktiv = (idx) => {
+    aktuellerIdx = idx;
+    aktuellerAbschnitt = abschnitte[idx];
+    abschnitte.forEach((el, k) => {
+      el.inert = k !== idx;
+    });
+    aktualisiereChrome(idx);
+  };
+
+  const zeichne = (bewegt = false) => {
+    const inBewegung = bewegt || offset !== 0;
+    let dir = 0;
+    let zielNachbar = -1;
+    if (inBewegung) {
+      if (nachbarIdx >= 0 && nachbarIdx !== aktuellerIdx) {
+        zielNachbar = nachbarIdx;
+        dir = nachbarDir;
+      } else {
+        dir = offset < 0 ? 1 : offset > 0 ? -1 : 0;
+        if (dir !== 0) {
+          const cand = aktuellerIdx + dir;
+          if (cand >= 0 && cand < abschnitte.length) zielNachbar = cand;
+        }
+      }
+    }
+
+    abschnitte.forEach((el, k) => {
+      if (!inBewegung) {
+        el.classList.remove("ist-bewegt");
+        if (k === aktuellerIdx) {
+          el.classList.add("ist-aktiv");
+          el.classList.remove("ist-nah");
+          el.style.transform = "";
+        } else if (k === aktuellerIdx - 1 || k === aktuellerIdx + 1) {
+          el.classList.remove("ist-aktiv");
+          el.classList.add("ist-nah");
+          el.style.transform = k < aktuellerIdx ? "translate3d(0, -100%, 0)" : "translate3d(0, 100%, 0)";
         } else {
-          root.dataset.ansicht = "intro";
-          theme.content = "#000000";
-          $$("[data-menu-item].ist-aktuell").forEach((li) => li.classList.remove("ist-aktuell"));
+          el.classList.remove("ist-aktiv", "ist-nah");
+          el.style.transform = "";
+        }
+      } else if (k === aktuellerIdx) {
+        el.classList.add("ist-aktiv", "ist-bewegt");
+        el.classList.remove("ist-nah");
+        el.style.transform = `translate3d(0, ${offset}px, 0)`;
+      } else if (k === zielNachbar) {
+        el.classList.remove("ist-aktiv");
+        el.classList.add("ist-nah", "ist-bewegt");
+        el.style.transform = `translate3d(0, calc(${dir * 100}% + ${offset}px), 0)`;
+      } else {
+        el.classList.remove("ist-aktiv", "ist-nah", "ist-bewegt");
+        el.style.transform = "";
+      }
+    });
+  };
+
+  const fokusNachWechsel = (el) => {
+    const zielFokus = el?.querySelector(".btn[data-open], h2, h1");
+    if (!zielFokus) return;
+    if ((zielFokus.tagName === "H2" || zielFokus.tagName === "H1") && !zielFokus.hasAttribute("tabindex")) {
+      zielFokus.tabIndex = -1;
+    }
+    zielFokus.focus({ preventScroll: true });
+  };
+
+  const animiereZu = (zielOffset, zielIdx, velocity = 0, response = 0.34, fokus = false) => {
+    deckFeder?.stop();
+    aktualisiereChrome(zielIdx);
+
+    const abschliessen = () => {
+      deckFeder = null;
+      offset = 0;
+      nachbarIdx = -1;
+      nachbarDir = 0;
+      setzeAktiv(zielIdx);
+      zeichne(false);
+      if (fokus) fokusNachWechsel(abschnitte[zielIdx]);
+    };
+
+    if (reduceMotion.matches) {
+      abschliessen();
+      return;
+    }
+
+    const v = Math.max(-3800, Math.min(3800, velocity));
+    deckFeder = animateSpring({
+      from: offset,
+      to: zielOffset,
+      velocity: v,
+      response,
+      damping: 1,
+      onUpdate: (y) => {
+        offset = y;
+        zeichne(true);
+      },
+      onDone: abschliessen,
+    });
+  };
+
+  const resolveIdx = (zielOderIdx) => {
+    if (typeof zielOderIdx === "number") {
+      return zielOderIdx >= 0 && zielOderIdx < abschnitte.length ? zielOderIdx : -1;
+    }
+    const el = typeof zielOderIdx === "string" ? document.querySelector(zielOderIdx.startsWith("#") ? zielOderIdx : `#${zielOderIdx}`) : zielOderIdx;
+    return el ? abschnitte.indexOf(el) : -1;
+  };
+
+  geheZuAbschnitt = (zielOderIdx, { animiert = true, fokus = false } = {}) => {
+    const zielIdx = resolveIdx(zielOderIdx);
+    if (zielIdx < 0) return;
+
+    deckFeder?.stop();
+    deckFeder = null;
+    if (zielIdx === abschnitte.length - 1 && mitmachen) mitmachen.scrollTop = 0;
+
+    if (zielIdx === aktuellerIdx || !animiert || reduceMotion.matches) {
+      offset = 0;
+      nachbarIdx = -1;
+      nachbarDir = 0;
+      setzeAktiv(zielIdx);
+      zeichne(false);
+      if (fokus) fokusNachWechsel(abschnitte[zielIdx]);
+      return;
+    }
+
+    nachbarIdx = zielIdx;
+    nachbarDir = zielIdx > aktuellerIdx ? 1 : -1;
+    offset = 0;
+    vorladen(zielIdx);
+    zeichne(true);
+    animiereZu(-nachbarDir * deckHoehe(), zielIdx, 0, 0.36, fokus);
+  };
+
+  /* Touch-Gesten */
+  deck.addEventListener(
+    "touchstart",
+    (e) => {
+      if (!sheet.hidden || offenesOverlay || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const aufMitmachen = aktuellerIdx === abschnitte.length - 1;
+      if (aufMitmachen && e.target.closest("input, textarea, select, [contenteditable]")) return;
+
+      let warInBewegung = false;
+      if (deckFeder) {
+        deckFeder.stop();
+        deckFeder = null;
+        const h = deckHoehe();
+        if (nachbarIdx >= 0 && Math.abs(offset) > h * 0.5) {
+          offset = offset + nachbarDir * h;
+          setzeAktiv(nachbarIdx);
+          nachbarIdx = -1;
+          nachbarDir = 0;
+        } else if (nachbarIdx >= 0 && Math.abs(nachbarIdx - aktuellerIdx) === 1) {
+          nachbarIdx = -1;
+          nachbarDir = 0;
+        }
+        warInBewegung = Math.abs(offset) > 12;
+      }
+
+      deckZug = {
+        id: t.identifier,
+        startX: t.clientX,
+        startY: t.clientY,
+        startOffset: offset,
+        aufMitmachen: aktuellerIdx === abschnitte.length - 1,
+        oben: (mitmachen?.scrollTop || 0) <= 0,
+        entschieden: warInBewegung,
+        zieht: warInBewegung,
+        proben: [{ y: t.clientY, t: performance.now() }],
+      };
+    },
+    { passive: true },
+  );
+
+  deck.addEventListener(
+    "touchmove",
+    (e) => {
+      if (!deckZug) return;
+      const t = [...e.touches].find((x) => x.identifier === deckZug.id);
+      if (!t) return;
+      const dx = t.clientX - deckZug.startX;
+      const dy = t.clientY - deckZug.startY;
+
+      if (!deckZug.entschieden) {
+        if (deckZug.aufMitmachen) {
+          if (deckZug.oben && dy > 0) e.preventDefault();
+          if (!deckZug.oben || dy < -4) {
+            deckZug.entschieden = true;
+            deckZug.zieht = false;
+            return;
+          }
+        }
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        deckZug.entschieden = true;
+        deckZug.zieht = Math.abs(dy) > Math.abs(dx) && (!deckZug.aufMitmachen || (deckZug.oben && dy > 0));
+        if (!deckZug.zieht) return;
+        deckZug.startY = t.clientY;
+        deckZug.proben = [{ y: t.clientY, t: performance.now() }];
+      }
+
+      if (!deckZug.zieht) return;
+      e.preventDefault();
+
+      const h = deckHoehe();
+      const roh = deckZug.startOffset + (t.clientY - deckZug.startY);
+      if (aktuellerIdx === 0 && roh > 0) {
+        offset = rubberband(roh, h, 0.35);
+      } else if (aktuellerIdx === abschnitte.length - 1 && roh < 0) {
+        offset = 0;
+      } else {
+        offset = Math.max(-h, Math.min(h, roh));
+      }
+
+      const jetzt = performance.now();
+      deckZug.proben.push({ y: t.clientY, t: jetzt });
+      while (deckZug.proben.length > 2 && jetzt - deckZug.proben[0].t > 100) deckZug.proben.shift();
+      zeichne(true);
+    },
+    { passive: false },
+  );
+
+  const beendeDeckZug = (e) => {
+    if (!deckZug) return;
+    if (e.type === "touchend" && [...e.touches].some((x) => x.identifier === deckZug.id)) return;
+    const z = deckZug;
+    deckZug = null;
+
+    const h = deckHoehe();
+    if (!z.zieht) {
+      if (offset !== 0) {
+        if (nachbarIdx >= 0 && Math.abs(offset) > h * 0.5) {
+          animiereZu(-nachbarDir * h, nachbarIdx, 0, 0.32);
+        } else {
+          animiereZu(0, aktuellerIdx, 0, 0.32);
+        }
+      }
+      return;
+    }
+
+    letzterZugEnde = performance.now();
+    let v = 0;
+    const proben = z.proben;
+    if (proben.length >= 2) {
+      const letzte = proben[proben.length - 1];
+      const erste = proben[0];
+      const dt = (letzte.t - erste.t) / 1000;
+      if (letzterZugEnde - letzte.t <= 80 && dt > 0) v = (letzte.y - erste.y) / dt;
+    }
+
+    const dir = offset < 0 ? 1 : offset > 0 ? -1 : 0;
+    const zielIdx = aktuellerIdx + dir;
+    if (dir !== 0 && zielIdx >= 0 && zielIdx < abschnitte.length) {
+      const gegenFlick = dir === 1 ? v > 180 : v < -180;
+      const weitGenug = Math.abs(offset) > h * (reduceMotion.matches ? 0.25 : 0.18);
+      const flick = !reduceMotion.matches && ((dir === 1 && v < -320) || (dir === -1 && v > 320)) && Math.abs(offset) > 16;
+      const proj = !reduceMotion.matches && Math.abs(offset + project(v, 0.996)) > h * 0.35;
+      if (!gegenFlick && (weitGenug || flick || proj)) {
+        if (zielIdx === abschnitte.length - 1 && mitmachen) mitmachen.scrollTop = 0;
+        nachbarIdx = zielIdx;
+        nachbarDir = dir;
+        animiereZu(-dir * h, zielIdx, v, 0.34);
+        return;
+      }
+    }
+
+    animiereZu(0, aktuellerIdx, v, 0.32);
+  };
+
+  deck.addEventListener("touchend", beendeDeckZug);
+  deck.addEventListener("touchcancel", beendeDeckZug);
+
+  deck.addEventListener(
+    "click",
+    (e) => {
+      if (performance.now() - letzterZugEnde < 80) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    },
+    true,
+  );
+
+  /* Wheel / Trackpad mit Peak-and-Decay-Sperre */
+  mitmachen?.addEventListener(
+    "scroll",
+    () => {
+      if (mitmachen.scrollTop > 0) letzterMitmachenScroll = performance.now();
+    },
+    { passive: true },
+  );
+
+  let wheelAcc = 0;
+  let wheelDir = 0;
+  let wheelLockDir = 0;
+  let wheelLockTime = 0;
+  let wheelLastEvent = 0;
+  let wheelLastAbs = 0;
+
+  deck.addEventListener(
+    "wheel",
+    (e) => {
+      if (!sheet.hidden || offenesOverlay || e.ctrlKey || e.metaKey) return;
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+
+      let dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= 32;
+      else if (e.deltaMode === 2) dy *= deckHoehe();
+      if (!dy) return;
+
+      if (aktuellerIdx === abschnitte.length - 1 && mitmachen) {
+        if (dy > 0 || mitmachen.scrollTop > 0 || performance.now() - letzterMitmachenScroll < 250) {
+          wheelAcc = 0;
+          return;
+        }
+      }
+
+      e.preventDefault();
+      const jetzt = performance.now();
+      const absDy = Math.abs(dy);
+      const dir = dy > 0 ? 1 : -1;
+      const pause = jetzt - wheelLastEvent;
+      wheelLastEvent = jetzt;
+
+      if (wheelLockDir !== 0) {
+        const pausiert = pause > 140;
+        const richtungswechsel = dir !== wheelLockDir && absDy >= 4;
+        const seitLock = jetzt - wheelLockTime;
+        const neuerPeak = seitLock > 240 && absDy > wheelLastAbs * 1.8 && absDy >= 18;
+        const mausRaster = seitLock > 200 && absDy >= 80;
+        if (pausiert || richtungswechsel || neuerPeak || mausRaster) {
+          wheelLockDir = 0;
+          wheelAcc = 0;
+        } else {
+          wheelLastAbs = absDy;
+          return;
+        }
+      }
+
+      if (pause > 140 || dir !== wheelDir) wheelAcc = 0;
+      wheelDir = dir;
+      wheelAcc += dy;
+      wheelLastAbs = absDy;
+
+      if (Math.abs(wheelAcc) >= 45) {
+        const zielIdx = aktuellerIdx + dir;
+        wheelLockDir = dir;
+        wheelLockTime = jetzt;
+        wheelAcc = 0;
+        if (zielIdx >= 0 && zielIdx < abschnitte.length) {
+          geheZuAbschnitt(zielIdx, { animiert: true });
         }
       }
     },
-    { root: deck, rootMargin: "-49% 0px -49% 0px", threshold: 0 },
+    { passive: false },
   );
-  $$(".intro, .ziel, .mitmachen").forEach((s) => io.observe(s));
 
-  if (typeof ResizeObserver !== "undefined" && deck) {
-    let letzteHoehe = deck.clientHeight;
-    new ResizeObserver(() => {
-      const h = deck.clientHeight;
-      if (!h || h === letzteHoehe) return;
-      letzteHoehe = h;
-      if (aktuellerAbschnitt) deck.scrollTop = aktuellerAbschnitt.offsetTop;
-    }).observe(deck);
-  }
+  setzeAktiv(0);
+  zeichne(false);
+  if (location.hash) geheZuAbschnitt(location.hash, { animiert: false });
+  window.addEventListener("hashchange", () => {
+    if (location.hash) geheZuAbschnitt(location.hash, { animiert: true });
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -1404,14 +1786,7 @@ function sheetGesten() {
     const ziel = e.currentTarget.dataset.ziel;
     schliesseSheet(0, () => {
       const el = document.getElementById(ziel);
-      if (!el) return;
-      if (el.id === "mitmachen") el.scrollTop = 0;
-      el.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth" });
-      const zielFokus = el.querySelector(".btn[data-open], h2");
-      if (zielFokus) {
-        if (zielFokus.tagName === "H2" && !zielFokus.hasAttribute("tabindex")) zielFokus.tabIndex = -1;
-        zielFokus.focus({ preventScroll: true });
-      }
+      if (el) geheZuAbschnitt(el, { animiert: true, fokus: true });
     });
   });
 
@@ -1518,8 +1893,7 @@ function overlays() {
     e.preventDefault();
     const ziel = document.querySelector(link.getAttribute("href"));
     schliesseOverlay(false);
-    if (ziel?.id === "mitmachen") ziel.scrollTop = 0;
-    ziel?.scrollIntoView({ behavior: "auto" });
+    if (ziel) geheZuAbschnitt(ziel, { animiert: false });
   });
 }
 
@@ -1838,7 +2212,7 @@ function tastaturScroll() {
     if (e.target.closest("input, textarea, select, [contenteditable]")) return;
     if (e.key === " " && e.target.closest('button, a[href], [role="radio"], [role="button"]')) return;
 
-    const behavior = reduceMotion.matches || e.repeat ? "auto" : "smooth";
+    const animiert = !reduceMotion.matches && !e.repeat;
 
     if (root.dataset.ansicht === "mitmachen") {
       const schritt =
@@ -1853,12 +2227,12 @@ function tastaturScroll() {
       if (schritt < 0 && e.key !== "Home" && mitmachen.scrollTop <= 0) {
         e.preventDefault();
         const liste = abschnitte();
-        liste[liste.length - 2]?.scrollIntoView({ behavior, block: "start" });
+        geheZuAbschnitt(liste[liste.length - 2], { animiert });
         return;
       }
       if (schritt > 0 && e.key !== "End" && mitmachen.scrollTop + mitmachen.clientHeight >= mitmachen.scrollHeight - 1) return;
       e.preventDefault();
-      mitmachen.scrollBy({ top: schritt, behavior });
+      mitmachen.scrollBy({ top: schritt, behavior: animiert ? "smooth" : "auto" });
       return;
     }
 
@@ -1872,8 +2246,7 @@ function tastaturScroll() {
       : -1;
     if (zielIdx < 0 || zielIdx === idx) return;
     e.preventDefault();
-    if (liste[zielIdx].id === "mitmachen") liste[zielIdx].scrollTop = 0;
-    liste[zielIdx].scrollIntoView({ behavior, block: "start" });
+    geheZuAbschnitt(liste[zielIdx], { animiert });
   });
 }
 
@@ -1882,10 +2255,9 @@ function klicks() {
     const internerLink = e.target.closest('a[href^="#"]');
     if (internerLink && !internerLink.hasAttribute("data-menu-link")) {
       const ziel = document.querySelector(internerLink.getAttribute("href"));
-      if (ziel) {
+      if (ziel && deck?.contains(ziel)) {
         e.preventDefault();
-        if (ziel.id === "mitmachen") ziel.scrollTop = 0;
-        ziel.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" });
+        geheZuAbschnitt(ziel, { animiert: true, fokus: true });
         return;
       }
     }
@@ -1915,15 +2287,9 @@ window.addEventListener("resize", () => {
   namenTimer = setTimeout(passeNamenAn, 120);
 });
 zeigeFavoriten();
-startIntro();
+setzeIntroSichtbar = startIntro();
 if (history.state?.sheet) history.replaceState(null, "");
-beobachteAbschnitte();
-if (location.hash) {
-  const startZiel = document.querySelector(location.hash);
-  if (startZiel && deck?.contains(startZiel)) {
-    startZiel.scrollIntoView({ behavior: "auto", block: "start" });
-  }
-}
+deckPager();
 sheetGesten();
 overlays();
 formular();
