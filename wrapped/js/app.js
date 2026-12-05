@@ -247,6 +247,7 @@ const bauen = {
     const kickerText = kicker.textContent;
     const SPRUECHE = { 19: "Da war mehr Liebe drin.", 51: "Treffer.", 87: "So verliebt dann doch nicht." };
     let aufloesungTl = null;
+    let reaktionTw = null;
     let autoTimer = null;
 
     function aufloesen(wert) {
@@ -259,13 +260,13 @@ const bauen = {
         k.classList.toggle("daneben", k.dataset.wert !== "51");
       });
       reaktion.textContent = wert ? SPRUECHE[wert] : "Die Antwort ist 51.";
-      if (!ruhig) g.fromTo(reaktion, { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: 0.4 });
+      reaktionTw = g.fromTo(reaktion, { autoAlpha: 0, y: 6 }, { autoAlpha: 1, y: 0, duration: ruhig ? 0.01 : 0.4 });
       aufloesungTl = g.timeline({ delay: ruhig ? 0.2 : 1.1 });
       aufloesungTl
         .to(kicker, { duration: 0.7, scrambleText: { text: "Auflösung", chars: "abcdefghijklmnopqrstuvwxyzäöü", speed: 0.8 } }, 0)
-        .to(frage, { autoAlpha: 0, y: -10, duration: 0.3 }, 0)
+        .fromTo(frage, { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -10, duration: 0.3 }, 0)
         .call(() => { f.classList.add("geloest"); g.set(frage, { clearProps: "all" }); })
-        .from(loesung.children, { y: 22, autoAlpha: 0, duration: 0.8, ease: "expo.out", stagger: 0.1 })
+        .fromTo(loesung.children, { y: 22, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: 0.8, ease: "expo.out", stagger: 0.1 })
         .to(minis.slice(0, 51), { rotationY: 180, duration: 0.55, ease: "power2.inOut", stagger: { each: 0.014, from: "random" } }, "<-0.2")
         .to(minis[51], { scale: 1.25, duration: 0.18, yoyo: true, repeat: 3, ease: "sine.inOut" }, ">-0.1")
         .call(() => { wartet = false; verstrichen = 0; });
@@ -276,10 +277,11 @@ const bauen = {
     f._vorbereiten = () => {
       clearTimeout(autoTimer);
       aufloesungTl?.kill();
+      reaktionTw?.kill();
       delete f.dataset.antwort;
       f.classList.remove("geloest");
       g.set(minis, { rotationY: 0, scale: 1 });
-      g.set(loesung.children, { clearProps: "all" });
+      g.set([frage, reaktion, ...loesung.children], { clearProps: "all" });
       knoepfe.forEach((k) => { k.disabled = false; k.classList.remove("richtig", "daneben"); });
       reaktion.textContent = "";
       kicker.textContent = kickerText;
@@ -540,11 +542,22 @@ const bauen = {
     const einheitEl = f.querySelector(".dauer-einheit");
     const block = f.querySelector(".leiste-block");
     const PHASEN = [
-      { von: 0, bis: 59, eins: "Sekunde", viele: "Sekunden", dauer: 1.3 },
-      { von: 1, bis: 59, eins: "Minute", viele: "Minuten", dauer: 1.15 },
-      { von: 1, bis: 23, eins: "Stunde", viele: "Stunden", dauer: 1.0 },
-      { von: 1, bis: 13, eins: "Tag", viele: "Tage", dauer: 1.1 },
+      { von: 0, bis: 59, eins: "Sekunde", viele: "Sekunden" },
+      { von: 1, bis: 59, eins: "Minute", viele: "Minuten" },
+      { von: 1, bis: 23, eins: "Stunde", viele: "Stunden" },
+      { von: 1, bis: 13, eins: "Tag", viele: "Tage" },
     ];
+    // Zeitpunkte der einzelnen Schritte: der erste dauert 0,26 s, jeder weitere etwas kürzer
+    PHASEN.forEach((ph) => {
+      const r = 0.8;
+      ph.zeiten = [];
+      let t = 0;
+      for (let i = 0; i < ph.bis - ph.von; i++) {
+        t += Math.max(0.011, 0.26 * Math.pow(r, i));
+        ph.zeiten.push(t);
+      }
+      ph.dauer = t + 0.06;
+    });
     const WOCHEN = { eins: "Woche", viele: "Wochen" };
     let einheitJetzt = "";
     let wechselTl = null;
@@ -578,9 +591,13 @@ const bauen = {
         tl.call(() => zeigen(ph, ph.von, true), null, t);
         t += 0.22;
       }
-      tl.fromTo(stand, { w: ph.von }, {
-        w: ph.bis, duration: ph.dauer, ease: "power1.inOut",
-        onUpdate: () => zeigen(ph, Math.round(stand.w), false),
+      tl.fromTo(stand, { w: 0 }, {
+        w: ph.dauer, duration: ph.dauer, ease: "none",
+        onUpdate: () => {
+          let k = 0;
+          while (k < ph.zeiten.length && ph.zeiten[k] <= stand.w) k++;
+          zeigen(ph, ph.von + k, false);
+        },
       }, t);
       t += ph.dauer + 0.08;
     });
@@ -782,8 +799,17 @@ function zeige(n) {
     timelines.set(neu, tl);
   }
   neu._vorbereiten?.();
+  neu._bereit = false;
+  tl.eventCallback("onComplete", () => { neu._bereit = true; });
   tl.restart();
-  if (ruhig) tl.progress(1);
+  if (ruhig) { tl.progress(1); neu._bereit = true; }
+}
+
+/* Lesezeit läuft erst, wenn die Folie fertig aufgebaut ist und ihre Fotos geladen sind */
+function folieBereit(f) {
+  if (!f._bereit) return false;
+  for (const img of f.querySelectorAll("img")) if (!img.complete) return false;
+  return true;
 }
 
 function weiter() {
@@ -812,11 +838,11 @@ function tick(jetzt) {
   const dt = Math.min(0.1, (jetzt - letzterTick) / 1000);
   letzterTick = jetzt;
   const f = folien[aktuell];
-  if (f && gestartet && !pausiert && !wartet && !standbild) {
-    const dauer = Number(f.dataset.dauer) || 0;
-    if (dauer > 0) {
+  if (f && gestartet && !pausiert && !wartet && !standbild && folieBereit(f)) {
+    const lesen = Number(f.dataset.lesen) || 0;
+    if (lesen > 0) {
       verstrichen += dt;
-      const p = Math.min(1, verstrichen / dauer);
+      const p = Math.min(1, verstrichen / lesen);
       g.set(fuellungen[aktuell], { scaleX: p });
       if (p >= 1) weiter();
     }
@@ -905,6 +931,7 @@ const schrift = document.fonts?.load ? Promise.all([
   document.fonts.load('500 16px "Archivo"'),
 ]).catch(() => null) : Promise.resolve();
 Promise.race([schrift, new Promise((r) => setTimeout(r, 1500))]).then(() => {
+  bilderLaden();
   zeige(0);
   requestAnimationFrame((t) => { letzterTick = t; tick(t); });
 });

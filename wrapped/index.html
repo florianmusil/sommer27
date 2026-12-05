@@ -16,7 +16,7 @@
 <meta name="theme-color" content="#0a0820">
 <link rel="icon" href="../img/icon.svg" type="image/svg+xml">
 <link rel="preload" href="../fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/wrapped.css?v=2">
+<link rel="stylesheet" href="css/wrapped.css?v=3">
 </head>
 <body>
 <main class="buehne">
@@ -37,7 +37,7 @@
     </div>
 
     <!-- 1 Titel -->
-    <section class="folie f-titel" data-id="titel" data-dauer="0" data-akt="1">
+    <section class="folie f-titel" data-id="titel" data-lesen="0" data-akt="1">
       <div class="bild">
         <div class="stempel" aria-hidden="true">
           <div class="stempel-sonne"></div>
@@ -57,7 +57,7 @@
     </section>
 
     <!-- 2 Beteiligung -->
-    <section class="folie f-sitze" data-id="sitze" data-dauer="7.5" data-akt="1">
+    <section class="folie f-sitze" data-id="sitze" data-lesen="4" data-akt="1">
       <div class="bild">
         <div class="sitzplan" aria-hidden="true"></div>
       </div>
@@ -65,12 +65,12 @@
         <p class="kicker">Beteiligung</p>
         <p class="zahl glut"><span class="zaehler" data-bis="12">0</span> von 13.</p>
         <h2 class="headline">Rekordergebnis! Dreimal dürft ihr raten, wer fehlt.</h2>
-        <p class="unter tipp"><span class="tipp-text">Kleiner Tipp: kam fast zwei Stunden zu spät zum Frühstück. Und hat trotzdem keine Zeit gefunden.</span></p>
+        <p class="unter tipp"><span class="tipp-text">Kleiner Tipp: kam fast zwei Stunden zu spät zum Frühstück und hat trotzdem keine Zeit gefunden.</span></p>
       </div>
     </section>
 
     <!-- 3 Speedrun -->
-    <section class="folie f-speed" data-id="speed" data-dauer="6.5" data-akt="1">
+    <section class="folie f-speed" data-id="speed" data-lesen="4.5" data-akt="1">
       <div class="bild">
         <div class="uhr" aria-hidden="true"><span class="uhr-min">0</span>:<span class="uhr-sek">00</span></div>
         <svg class="zeitachse" viewBox="0 0 320 60" aria-hidden="true">
@@ -90,7 +90,7 @@
     </section>
 
     <!-- 4 Herzen raten -->
-    <section class="folie f-herzen" data-id="herzen" data-dauer="6" data-warten="1" data-akt="1">
+    <section class="folie f-herzen" data-id="herzen" data-lesen="5" data-warten="1" data-akt="1">
       <div class="bild">
         <div class="deck" aria-hidden="true"></div>
       </div>
@@ -114,7 +114,7 @@
     </section>
 
     <!-- 5 Kalender -->
-    <section class="folie f-kalender" data-id="kalender" data-dauer="6" data-akt="1">
+    <section class="folie f-kalender" data-id="kalender" data-lesen="4.5" data-akt="1">
       <div class="bild">
         <div class="jahresringe" aria-hidden="true">
           <canvas class="ringe-canvas"></canvas>
@@ -130,7 +130,7 @@
     </section>
 
     <!-- 6 Mond -->
-    <section class="folie f-mond" data-id="mond" data-dauer="7" data-akt="1">
+    <section class="folie f-mond" data-id="mond" data-lesen="5" data-akt="1">
       <div class="bild">
         <svg class="mondflug" viewBox="0 0 320 360" aria-hidden="true">
           <defs>
@@ -176,7 +176,7 @@
     </section>
 
     <!-- 7 Crew -->
-    <section class="folie f-crew" data-id="crew" data-dauer="6.5" data-akt="1">
+    <section class="folie f-crew" data-id="crew" data-lesen="5" data-akt="1">
       <div class="bild">
         <svg class="netz" viewBox="-160 -160 320 320" aria-hidden="true">
           <g class="netz-linien"></g>
@@ -192,7 +192,7 @@
     </section>
 
     <!-- 8 Wende -->
-    <section class="folie f-wende" data-id="wende" data-dauer="6" data-akt="2">
+    <section class="folie f-wende" data-id="wende" data-lesen="3.5" data-akt="2">
       <div class="bild">
         <div class="tafel" aria-hidden="true">
           <div class="tafel-kopf"><span>Abflug</span><span>Wien</span></div>
@@ -209,7 +209,7 @@
     </section>
 
     <!-- 9 Karte -->
-    <section class="folie f-karte" data-id="karte" data-dauer="8" data-akt="2">
+    <section class="folie f-karte" data-id="karte" data-lesen="4.5" data-akt="2">
       <div class="bild">
         <svg class="karte" aria-hidden="true"></svg>
       </div>
@@ -221,7 +221,7 @@
     </section>
 
     <!-- 10 Finalisten -->
-    <section class="folie f-finale-karten" data-id="finalisten" data-dauer="9" data-akt="2">
+    <section class="folie f-finale-karten" data-id="finalisten" data-lesen="7" data-akt="2">
       <div class="text text-oben">
         <p class="kicker">Die Auswahl</p>
         <h2 class="headline">Die Finalisten.</h2>
@@ -270,12 +270,12 @@
             </div>
           </article>
         </div>
-        <p class="fuss fuss-karten">Flug: Wien bis zum ersten Ort, mit Umstieg. Wetter: typische Tageshöchstwerte im Sommer.</p>
+        <p class="fuss fuss-karten">Flug: Wien bis zum ersten Ort, mit Umstieg.<br>Wetter: typische Tageshöchstwerte im Sommer.</p>
       </div>
     </section>
 
     <!-- 11 Herz-Check -->
-    <section class="folie f-herz" data-id="herz" data-dauer="5.5" data-akt="2">
+    <section class="folie f-herz" data-id="herz" data-lesen="4" data-akt="2">
       <div class="bild">
         <svg class="grossherz" viewBox="-130 -120 260 240" aria-hidden="true">
           <defs>
@@ -297,7 +297,7 @@
     </section>
 
     <!-- 12 Zeitfenster -->
-    <section class="folie f-fenster" data-id="fenster" data-dauer="7" data-akt="2">
+    <section class="folie f-fenster" data-id="fenster" data-lesen="5" data-akt="2">
       <div class="bild">
         <div class="fenster-liste">
           <div class="fenster-zeile"><p class="fenster-datum">23.7.–11.8.</p><p class="fenster-tage">Freitag bis Mittwoch, 20 Tage</p></div>
@@ -319,7 +319,7 @@
     </section>
 
     <!-- 13 Dauer -->
-    <section class="folie f-dauer" data-id="dauer" data-dauer="10.5" data-akt="2">
+    <section class="folie f-dauer" data-id="dauer" data-lesen="3.5" data-akt="2">
       <div class="bild">
         <p class="dauer-zahl"><span class="dauer-wert glut">0</span><span class="dauer-einheit">Sekunden</span></p>
         <div class="leiste leiste-dauer" aria-hidden="true">
@@ -339,7 +339,7 @@
     </section>
 
     <!-- 14 Ihr entscheidet -->
-    <section class="folie f-wahl" data-id="wahl" data-dauer="6" data-akt="2">
+    <section class="folie f-wahl" data-id="wahl" data-lesen="4.5" data-akt="2">
       <div class="bild">
         <div class="tore" aria-hidden="true">
           <div class="tor"><span class="tor-datum">23.7.–11.8.</span></div>
@@ -355,7 +355,7 @@
     </section>
 
     <!-- 15 Finale -->
-    <section class="folie f-ende" data-id="ende" data-dauer="0" data-ende="1" data-akt="3">
+    <section class="folie f-ende" data-id="ende" data-lesen="0" data-ende="1" data-akt="3">
       <div class="text text-oben">
         <h2 class="headline gross">To be continued.</h2>
         <p class="unter">Kapitel 1 ist durch. Jetzt geht's erst los.</p>
@@ -392,6 +392,6 @@
 <script src="js/DrawSVGPlugin.min.js?v=1"></script>
 <script src="js/ScrambleTextPlugin.min.js?v=1"></script>
 <script src="js/CustomEase.min.js?v=1"></script>
-<script type="module" src="js/app.js?v=2"></script>
+<script type="module" src="js/app.js?v=3"></script>
 </body>
 </html>
