@@ -805,9 +805,12 @@ h1, h2, h3, p { margin: 0; }
 }
 .aktion { text-align: center; margin-top: 5cqi; cursor: default; }
 .knopf {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 2.6cqi;
   height: 15cqi;
   border-radius: 99px;
   background: var(--mond);
@@ -820,6 +823,26 @@ h1, h2, h3, p { margin: 0; }
   transition: scale .12s ease-out;
 }
 .knopf:active { scale: .97; }
+.knopf svg { flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.knopf-icon { width: 5.8cqi; }
+.knopf-pfeil { width: 4.8cqi; color: var(--gold); }
+/* Lichtkante, die alle paar Sekunden über den Knopf läuft: zeigt, dass man ihn antippen kann */
+.knopf::after {
+  content: "";
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 30%;
+  background: linear-gradient(90deg, transparent, rgba(255, 236, 200, .34), transparent);
+  transform: translateX(-160%) skewX(-22deg);
+  animation: glanz 3.6s cubic-bezier(.45, 0, .25, 1) 1.2s infinite;
+  pointer-events: none;
+}
+@keyframes glanz {
+  0% { transform: translateX(-160%) skewX(-22deg); }
+  45%, 100% { transform: translateX(420%) skewX(-22deg); }
+}
 .knopf-info { font-size: 3.5cqi; color: var(--dunst); margin: 4.6cqi 0 .6cqi; line-height: 1.4; }
 .nochmal {
   background: none;
@@ -880,6 +903,104 @@ h1, h2, h3, p { margin: 0; }
   }
 }
 
+/* ---------- Bedienung vor der ersten Folie ---------- */
+
+.anleitung {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top) + 13cqi) 5cqi calc(env(safe-area-inset-bottom) + 6.5cqi);
+  visibility: hidden;
+  opacity: 0;
+}
+.kopf { transition: opacity .3s; }
+.story.mit-anleitung .kopf { opacity: 0; }
+.anl-uhr {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 3cqi);
+  left: 4cqi;
+  right: 4cqi;
+  height: 3px;
+  border-radius: 3px;
+  background: var(--hauch);
+  overflow: hidden;
+}
+.anl-uhr i { display: block; height: 100%; background: var(--mond); transform-origin: left center; transform: scaleX(0); }
+.anl-kopf { padding: 0 2cqi; }
+.anl-kopf .headline { margin-bottom: 0; }
+.anl-flaeche {
+  flex: 1 1 0;
+  min-height: 34cqi;
+  max-height: 118cqi;
+  display: flex;
+  gap: 2.4cqi;
+  margin: 6cqi 0 3cqi;
+}
+.anl-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5cqi;
+  border: 1.5px dashed rgba(243, 239, 255, .38);
+  background: rgba(243, 239, 255, .03);
+  text-align: center;
+}
+/* Die linke Fläche endet genau dort, wo auch beim Tippen "zurück" aufhört (30 % der Breite) */
+.anl-links { flex: 0 0 23.8cqi; }
+.anl-rechts { flex: 1 1 auto; }
+.anl-label { font-size: 4.6cqi; font-weight: 750; font-stretch: 112%; }
+.anl-klein { margin-top: 1cqi; font-size: 3.2cqi; color: var(--dunst); }
+.anl-tipp {
+  position: relative;
+  width: 12cqi;
+  height: 12cqi;
+  margin-bottom: 3.6cqi;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 246, 226, .95) 0 32%, rgba(255, 210, 122, .32) 33% 58%, transparent 59%);
+  opacity: .5;
+}
+.anl-tipp i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  opacity: 0;
+}
+.anl-halten {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3cqi;
+  padding: 3cqi 4cqi;
+  border-radius: 99px;
+  border: 1.5px dashed rgba(243, 239, 255, .38);
+  background: rgba(243, 239, 255, .03);
+}
+.anl-halten .anl-label { font-size: 4.2cqi; }
+.anl-ring { width: 9cqi; flex: 0 0 auto; }
+.anl-ring circle { fill: none; stroke-width: 3; }
+.anl-ring-spur { stroke: var(--hauch); }
+.anl-ring-voll { stroke: var(--gold); stroke-linecap: round; }
+.anl-pause { stroke: var(--mond); stroke-width: 3; stroke-linecap: round; fill: none; }
+.anl-weg {
+  align-self: center;
+  margin-top: 4.5cqi;
+  padding: 2.6cqi 6cqi;
+  border-radius: 99px;
+  border: 1px solid rgba(243, 239, 255, .3);
+  background: rgba(10, 8, 32, .35);
+  color: var(--mond);
+  font: inherit;
+  font-size: 3.6cqi;
+  font-weight: 650;
+  cursor: pointer;
+}
+.anl-weg:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
 @media (prefers-reduced-motion: reduce) {
+  .knopf::after { animation: none; display: none; }
   .start-text { animation: none; background-position: 100% 0; }
 }

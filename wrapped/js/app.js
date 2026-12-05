@@ -813,6 +813,7 @@ function folieBereit(f) {
 }
 
 function weiter() {
+  if (anleitungAktiv) { anleitungWeg(); return; }
   if (!gestartet) {
     gestartet = true;
     bilderLaden();
@@ -822,12 +823,14 @@ function weiter() {
 }
 
 function zurueck() {
+  if (anleitungAktiv) { anlTl.restart(); return; }
   if (aktuell > 1) zeige(aktuell - 1);
   else if (aktuell === 1) zeige(0);
 }
 
 function pause(an) {
   pausiert = an;
+  if (anleitungAktiv) { if (an) anlTl.pause(); else anlTl.resume(); return; }
   const tl = timelines.get(folien[aktuell]);
   if (!tl) return;
   if (an) tl.pause();
@@ -849,6 +852,69 @@ function tick(jetzt) {
   }
   requestAnimationFrame(tick);
 }
+
+/* ---------- Bedienung erklären: kommt bei jedem Öffnen vor der ersten Folie ---------- */
+
+const anleitung = document.getElementById("anleitung");
+const ANL_DAUER = 5;
+let anleitungAktiv = false;
+let anlTl = null;
+
+function anleitungBauen() {
+  const zonen = [...anleitung.querySelectorAll(".anl-zone")];
+  const halten = anleitung.querySelector(".anl-halten");
+  const ring = anleitung.querySelector(".anl-ring-voll");
+  const an = { borderColor: "rgba(255, 210, 122, 1)", backgroundColor: "rgba(255, 210, 122, 0.1)", duration: 0.2 };
+  const aus = { borderColor: "rgba(243, 239, 255, 0.38)", backgroundColor: "rgba(243, 239, 255, 0.03)", duration: 0.35 };
+  const tl = g.timeline({ paused: true, onComplete: anleitungWeg });
+  tl.fromTo(anleitung.querySelector(".anl-uhr i"), { scaleX: 0 }, { scaleX: 1, duration: ANL_DAUER, ease: "none" }, 0)
+    .fromTo(ring, { drawSVG: "0%" }, { drawSVG: "0%", duration: 0.01 }, 0);
+  if (ruhig) return tl;
+  tl.add(auftritt(anleitung.querySelectorAll(".anl-kopf > *")), 0.05)
+    .add(auftritt([...zonen, halten, anleitung.querySelector(".anl-weg")], { stagger: 0.08 }), 0.2);
+  // Vorführen: erst rechts tippen, dann links, dann gedrückt halten
+  const tippen = (zone, t) => {
+    const punkt = zone.querySelector(".anl-tipp");
+    const label = zone.querySelector(".anl-label");
+    tl.to(zone, an, t)
+      .to(label, { color: "#ffd27a", duration: 0.2 }, t)
+      .fromTo(punkt, { scale: 1, opacity: 0.5 }, { scale: 0.78, opacity: 1, duration: 0.14, yoyo: true, repeat: 1, ease: "power2.out" }, t + 0.05)
+      .fromTo(punkt.querySelector("i"), { scale: 0.5, opacity: 0.9 }, { scale: 2.3, opacity: 0, duration: 0.75, ease: "expo.out" }, t + 0.12)
+      .to(zone, aus, t + 0.8)
+      .to(label, { color: "#f3efff", duration: 0.35 }, t + 0.8);
+  };
+  tippen(zonen[1], 0.95);
+  tippen(zonen[0], 1.95);
+  const haltenLabel = halten.querySelector(".anl-label");
+  tl.to(halten, an, 2.95)
+    .to(haltenLabel, { color: "#ffd27a", duration: 0.2 }, 2.95)
+    .fromTo(ring, { drawSVG: "0%" }, { drawSVG: "100%", duration: 1.1, ease: "none" }, 3.0)
+    .to(halten, aus, 4.35)
+    .to(haltenLabel, { color: "#f3efff", duration: 0.35 }, 4.35);
+  return tl;
+}
+
+function anleitungZeigen() {
+  anleitungAktiv = true;
+  story.classList.add("mit-anleitung");
+  anlTl = anlTl || anleitungBauen();
+  g.fromTo(anleitung, { autoAlpha: 0 }, { autoAlpha: 1, duration: ruhig ? 0.2 : 0.45, ease: "power2.out" });
+  anlTl.restart();
+}
+
+function anleitungWeg() {
+  if (!anleitungAktiv) return;
+  anleitungAktiv = false;
+  anlTl.pause();
+  story.classList.remove("mit-anleitung");
+  g.to(anleitung, { autoAlpha: 0, duration: ruhig ? 0.15 : 0.35, ease: "power2.out" });
+  zeige(0);
+}
+
+anleitung.querySelector(".anl-weg").addEventListener("click", (e) => {
+  e.stopPropagation();
+  anleitungWeg();
+});
 
 /* Bedienung: Tippen rechts weiter, links zurück, Halten pausiert */
 let druck = null;
@@ -889,6 +955,7 @@ story.addEventListener("pointerup", (e) => {
   if (Math.hypot(e.clientX - war.x, e.clientY - war.y) > 30) return;
   const x = e.clientX - rect.left;
   welleZeigen(x, e.clientY - rect.top);
+  if (anleitungAktiv) { if (x < rect.width * 0.3) zurueck(); else weiter(); return; }
   if (!gestartet || aktuell === 0) { weiter(); return; }
   if (x < rect.width * 0.3) zurueck();
   else weiter();
@@ -924,6 +991,7 @@ story.querySelector(".nochmal").addEventListener("click", (e) => {
 });
 
 /* Start */
+const sprung = Number(new URLSearchParams(location.search).get("folie"));
 texturen();
 himmelBewegen();
 const schrift = document.fonts?.load ? Promise.all([
@@ -932,12 +1000,12 @@ const schrift = document.fonts?.load ? Promise.all([
 ]).catch(() => null) : Promise.resolve();
 Promise.race([schrift, new Promise((r) => setTimeout(r, 1500))]).then(() => {
   bilderLaden();
-  zeige(0);
+  if (standbild || sprung > 0) zeige(0);
+  else anleitungZeigen();
   requestAnimationFrame((t) => { letzterTick = t; tick(t); });
 });
 
 /* Testzugang: ?folie=9 springt direkt zu einer Folie */
-const sprung = Number(new URLSearchParams(location.search).get("folie"));
 if (sprung > 0) {
   setTimeout(() => { gestartet = true; bilderLaden(); zeige(sprung - 1); }, 1600);
 }
